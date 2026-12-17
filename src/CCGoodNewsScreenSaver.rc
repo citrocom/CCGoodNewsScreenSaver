@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CCGoodNewsScreenSaver - Copyright (c) 2026 Markus Debus, CITRO Computer
+// See LICENSE and NOTICE for details.
+
+#include <windows.h>
+#include <commctrl.h>
+#include "resource.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+IDI_APP     ICON    "CCGoodNewsScreenSaver.ico"
+
+// User interface languages - every RCDATA resource named LANG_<code> is offered automatically.
+LANG_EN     RCDATA  "../lang/en.txt"
+LANG_DE     RCDATA  "../lang/de.txt"
+LANG_FR     RCDATA  "../lang/fr.txt"
+LANG_ES     RCDATA  "../lang/es.txt"
+LANG_IT     RCDATA  "../lang/it.txt"
+LANG_PT     RCDATA  "../lang/pt.txt"
+LANG_NL     RCDATA  "../lang/nl.txt"
+LANG_PL     RCDATA  "../lang/pl.txt"
+LANG_RO     RCDATA  "../lang/ro.txt"
+LANG_CS     RCDATA  "../lang/cs.txt"
+1           24      "CCGoodNewsScreenSaver.manifest"
+
+// String 1 is the name Windows shows in the screen saver list.
+STRINGTABLE
+BEGIN
+    1 "CCGoodNewsScreenSaver"
+END
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION VER_MAJOR,VER_MINOR,VER_PATCH,VER_BUILD
+ PRODUCTVERSION VER_MAJOR,VER_MINOR,VER_PATCH,VER_BUILD
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "CITRO Computer"
+            VALUE "FileDescription", "CCGoodNewsScreenSaver - Screen saver with current good news"
+            VALUE "FileVersion", VER_STRING
+            VALUE "InternalName", "CCGoodNewsScreenSaver"
+            VALUE "LegalCopyright", "(c) 2026 Markus Debus, CITRO Computer"
+            VALUE "OriginalFilename", "CCGoodNewsScreenSaver.scr"
+            VALUE "ProductName", "CCGoodNewsScreenSaver"
+            VALUE "ProductVersion", VER_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+
+IDD_CONFIG DIALOGEX 0, 0, 500, 330
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "CCGoodNewsScreenSaver - Settings"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Appearance", IDC_GRP_APPEARANCE, 7, 4, 233, 120
+    LTEXT           "Color theme:", IDC_LBL_THEME, 14, 19, 76, 8
+    COMBOBOX        IDC_THEME, 92, 17, 141, 160, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Font:", IDC_LBL_FONT, 14, 37, 76, 8
+    COMBOBOX        IDC_FONT, 92, 35, 141, 200, CBS_DROPDOWN | CBS_AUTOHSCROLL | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Text size:", IDC_LBL_SIZE, 14, 55, 76, 8
+    CONTROL         "", IDC_TEXTSIZE, TRACKBAR_CLASSA, TBS_AUTOTICKS | WS_TABSTOP, 88, 52, 116, 15
+    LTEXT           "5", IDC_TEXTSIZE_VAL, 207, 55, 28, 8
+    LTEXT           "Display time:", IDC_LBL_DISPLAY, 14, 73, 76, 8
+    CONTROL         "", IDC_DISPLAY, TRACKBAR_CLASSA, TBS_AUTOTICKS | WS_TABSTOP, 88, 70, 116, 15
+    LTEXT           "15 s", IDC_DISPLAY_VAL, 207, 73, 28, 8
+    AUTOCHECKBOX    "Show teaser", IDC_TEASER, 14, 91, 108, 10
+    AUTOCHECKBOX    "QR code for the article", IDC_QRCODE, 125, 91, 108, 10
+    AUTOCHECKBOX    "Animated background", IDC_ANIMBG, 14, 106, 108, 10
+    AUTOCHECKBOX    "Status bar with clock", IDC_STATUSBAR, 125, 106, 108, 10
+
+    GROUPBOX        "Monitors", IDC_GRP_MONITORS, 7, 128, 233, 44
+    COMBOBOX        IDC_MONITOR, 14, 140, 219, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Show the same news on all monitors", IDC_SAMEONALL, 14, 157, 219, 10
+
+    GROUPBOX        "Mouse", IDC_GRP_MOUSE, 7, 176, 233, 62
+    AUTOCHECKBOX    "Do not close when the mouse is moved", IDC_INTERACTIVE, 14, 189, 219, 10
+    LTEXT           "", IDC_INTERACTIVE_INFO, 26, 202, 207, 32
+
+    LTEXT           "Language:", IDC_LBL_LANGUAGE, 14, 248, 76, 8
+    COMBOBOX        IDC_LANGUAGE, 92, 246, 141, 200, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_LEGAL, 7, 266, 233, 36
+
+    GROUPBOX        "News sources", IDC_GRP_FEEDS, 247, 4, 246, 232
+    CONTROL         "", IDC_FEEDS, WC_TREEVIEWA, TVS_SHOWSELALWAYS | TVS_DISABLEDRAGDROP | WS_BORDER | WS_TABSTOP, 254, 16, 232, 120
+    PUSHBUTTON      "All", IDC_ALL, 254, 140, 44, 14
+    PUSHBUTTON      "None", IDC_NONE, 302, 140, 44, 14
+    PUSHBUTTON      "Own feeds...", IDC_CUSTOM, 350, 140, 70, 14
+    PUSHBUTTON      "Check now", IDC_CHECK, 424, 140, 62, 14
+    LTEXT           "", IDC_FEEDINFO, 254, 158, 232, 18, SS_NOPREFIX
+    LTEXT           "Update every:", IDC_LBL_REFRESH, 254, 182, 110, 8
+    COMBOBOX        IDC_REFRESH, 368, 180, 118, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Maximum age of news:", IDC_LBL_MAXAGE, 254, 199, 110, 8
+    COMBOBOX        IDC_MAXAGE, 368, 197, 118, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Use the online list of withdrawn feeds", IDC_NOTICES, 254, 216, 232, 10
+
+    GROUPBOX        "Filter", IDC_GRP_FILTER, 247, 240, 246, 62
+    LTEXT           "Hide news containing these words (one per line):", IDC_LBL_BLOCKED, 254, 252, 232, 8
+    EDITTEXT        IDC_BLOCKED, 254, 263, 232, 33, ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP
+
+    PUSHBUTTON      "About...", IDC_ABOUT, 7, 309, 64, 14
+    PUSHBUTTON      "Defaults", IDC_DEFAULTS, 75, 309, 64, 14
+    PUSHBUTTON      "Test", IDC_TEST, 143, 309, 64, 14
+    DEFPUSHBUTTON   "OK", IDOK, 361, 309, 64, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 429, 309, 64, 14
+END
+
+IDD_CUSTOM DIALOGEX 0, 0, 420, 272
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Own news feeds"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "", IDC_CUSTOM_HELP, 7, 6, 406, 22
+    EDITTEXT        IDC_CUSTOM_EDIT, 7, 31, 406, 200, ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_CUSTOM_INFO, 7, 235, 406, 10
+    PUSHBUTTON      "Import...", IDC_IMPORT, 7, 251, 66, 14
+    PUSHBUTTON      "Export...", IDC_EXPORT, 77, 251, 66, 14
+    DEFPUSHBUTTON   "OK", IDOK, 295, 251, 56, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 357, 251, 56, 14
+END

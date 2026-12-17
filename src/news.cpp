@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CCGoodNewsScreenSaver - Copyright (c) 2026 Markus Debus, CITRO Computer
+// See LICENSE and NOTICE for details.
+
+#include "news.h"
+
+#include <algorithm>
+
+// ---------------------------------------------------------------------------------------------------------------
+// NewsStore
+
+NewsStore::~NewsStore()
+{
+    Stop();
+}
+
+void NewsStore::Start(const Settings& settings, bool network)
+{
+    settings_ = settings;
+    feeds_ = settings.EnabledFeeds();
+    network_ = network;
+    notices_ = settings.onlineNotices ? LoadFeedNotices(false) : std::map<std::wstring, std::wstring>();
+    for (const auto& f : feeds_) LoadFeed(f);
+    if (network_ && !feeds_.empty()) {
+        stop_ = 0;
+        stopEvent_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        thread_ = CreateThread(nullptr, 0, ThreadStart, this, 0, nullptr);
+    }
+}
+
+bool NewsStore::Stop()
+{
+    if (thread_) {
+        InterlockedExchange(&stop_, 1);
+        SetEvent(stopEvent_);
+        // A running download notices the stop flag between two blocks; do not keep the user waiting longer.
+        if (WaitForSingleObject(thread_, 1500) != WAIT_OBJECT_0) {
+            CloseHandle(thread_);   // the process ends right after this anyway
+            thread_ = nullptr;
+            return false;           // the thread still uses this object - keep it
+        }
+        CloseHandle(thread_);
+        thread_ = nullptr;
+    }
+    if (stopEvent_) {
+        CloseHandle(stopEvent_);
+        stopEvent_ = nullptr;
+    }
+    return true;
+}
+
+std::vector<NewsItem> NewsStore::Items() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<NewsItem> all;
+    for (const auto& kv : byFeed_) all.insert(all.end(), kv.second.begin(), kv.second.end());
+    return all;
+}
+
+NewsStore::Status NewsStore::GetStatus() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    Status s;
+    for (const auto& kv : byFeed_)
+        if (!kv.second.empty()) ++s.feedsUsed;
+    s.feedsSkipped = static_cast<int>(skipped_.size());
+    s.lastUpdate = lastUpdate_;
+    s.busy = busy_;
+    s.network = network_;
+    return s;
+}
+
+void NewsStore::LoadFeed(const FeedSource& feed)
+{
+    ParsedFeed parsed;
+    bool use = false;
+    if (!IsWithdrawn(feed, notices_)) {
+        FeedState state = EvaluateFeed(LoadFeedHealth(feed), UnixNow(), settings_.maxAgeDays);
+        use = IsFeedUsable(state) && LoadCachedFeed(feed, parsed);
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (use) {
+        byFeed_[feed.id] = parsed.items;
+        skipped_.erase(feed.id);
+        if (parsed.items.empty()) byFeed_.erase(feed.id);
+    } else {
+        byFeed_.erase(feed.id);
+        // "Never downloaded yet" is not a problem of the feed - only count feeds that failed the check.
+        FeedHealth h = LoadFeedHealth(feed);
+        if (h.lastAttempt != 0 || IsWithdrawn(feed, notices_)) skipped_.insert(feed.id);
+    }
+    ++version_;
+}
+
+DWORD WINAPI NewsStore::ThreadStart(LPVOID self)
+{
+    static_cast<NewsStore*>(self)->ThreadProc();
+    return 0;
+}
+
+void NewsStore::ThreadProc()
+{
+    const long long refresh = settings_.refreshMinutes * 60LL;
+    while (!stop_) {
+        busy_ = true;
+        if (settings_.onlineNotices) {
+            auto n = LoadFeedNotices(true, &stop_);
+            if (stop_) break;
+            notices_ = n;
+        }
+        bool contacted = false;
+        for (const auto& f : feeds_) {
+            if (stop_) break;
+            if (IsWithdrawn(f, notices_)) {
+                LoadFeed(f);
+                continue;
+            }
+            FetchResult r = RefreshFeed(f, refresh, false, &stop_);
+            if (stop_) break;
+            if (r.status != FETCH_SKIPPED) LoadFeed(f);
+            if (r.status == FETCH_OK || r.status == FETCH_NOT_MODIFIED) contacted = true;
+        }
+        busy_ = false;
+        if (stop_) break;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (contacted) lastUpdate_ = UnixNow();
+            else if (!lastUpdate_) {
+                // Nothing downloaded in this round: show the time of the newest cached copy instead.
+                for (const auto& f : feeds_) lastUpdate_ = std::max(lastUpdate_, LoadFeedHealth(f).lastSuccess);
+            }
+            ++version_;
+        }
+        // Sleep until the next feed is due (at least one minute, at most one update interval).
+        long long now = UnixNow(), next = now + refresh;
+        for (const auto& f : feeds_) next = std::min(next, NextAttemptTime(LoadFeedHealth(f), refresh));
+        long long wait = std::max(60LL, next - now);
+        WaitForSingleObject(stopEvent_, static_cast<DWORD>(std::min(wait, 86400LL) * 1000));
+    }
+    busy_ = false;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// NewsPicker
+
+bool IsBlocked(const NewsItem& item, const std::vector<std::wstring>& blockedLower)
+{
+    if (blockedLower.empty()) return false;
+    std::wstring text = ToLower(item.title + L" " + item.teaser);
+    for (const auto& w : blockedLower)
+        if (text.find(w) != std::wstring::npos) return true;
+    return false;
+}
+
+void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& settings)
+{
+    std::vector<std::wstring> blocked;
+    for (const auto& w : SplitLines(settings.blockedWords))
+        if (w[0] != L'#') blocked.push_back(ToLower(w));
+    long long cutoff = UnixNow() - settings.maxAgeDays * 86400LL;
+
+    std::map<std::wstring, std::vector<const NewsItem*>> byFeed;
+    for (const auto& it : all) {
+        if (it.published != 0 && it.published < cutoff) continue;
+        if (IsBlocked(it, blocked)) continue;
+        byFeed[it.feedId].push_back(&it);
+    }
+    std::vector<std::pair<double, std::wstring>> feeds;
+    for (auto& kv : byFeed) {
+        std::stable_sort(kv.second.begin(), kv.second.end(),
+                         [](const NewsItem* a, const NewsItem* b) { return a->published > b->published; });
+        auto r = feedRank_.find(kv.first);
+        if (r == feedRank_.end()) r = feedRank_.emplace(kv.first, Rand01()).first;
+        feeds.emplace_back(r->second, kv.first);
+    }
+    std::sort(feeds.begin(), feeds.end());
+    sources_ = static_cast<int>(feeds.size());
+
+    // Round robin over the feeds, newest news of every feed first.
+    order_.clear();
+    for (size_t round = 0;; ++round) {
+        bool any = false;
+        for (const auto& f : feeds) {
+            const auto& list = byFeed[f.second];
+            if (round < list.size()) {
+                order_.push_back(*list[round]);
+                any = true;
+            }
+        }
+        if (!any) break;
+    }
+}
+
+bool NewsPicker::Next(NewsItem& out)
+{
+    if (order_.empty()) return false;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const auto& it : order_) {
+            std::wstring key = it.Key();
+            if (shown_.count(key) || (key == last_ && order_.size() > 1)) continue;
+            shown_.insert(key);
+            last_ = key;
+            out = it;
+            return true;
+        }
+        shown_.clear();   // everything was shown: start over
+    }
+    out = order_.front();
+    last_ = out.Key();
+    return true;
+}
