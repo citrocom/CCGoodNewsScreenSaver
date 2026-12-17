@@ -41,11 +41,14 @@ Settings on Windows 11 (the dialog follows the Windows display language):
 ## Installation
 
 1. Unpack the ZIP file.
-2. Run `install.cmd` (it asks for administrator rights). It copies the matching `CCGoodNewsScreenSaver.scr`
-   (x64 or x86) to `%SystemRoot%\System32` and opens the screen saver settings.
+2. Run `install.cmd` (it asks for administrator rights). It copies the matching `CCGoodNewsScreenSaver-x64.scr` or
+   `CCGoodNewsScreenSaver-x86.scr` as `CCGoodNewsScreenSaver.scr` to `%SystemRoot%\System32` and opens the screen
+   saver settings.
 3. Select **CCGoodNewsScreenSaver** and click **Settings...**.
 
-Alternatively: right-click `CCGoodNewsScreenSaver.scr` and choose **Install**.
+Alternatively: right-click `CCGoodNewsScreenSaver-x64.scr` (or `-x86.scr`) and choose **Install**.
+
+The release files are signed (Markus Debus).
 
 `uninstall.cmd` removes the screen saver, its settings and the news cache.
 

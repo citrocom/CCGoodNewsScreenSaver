@@ -16,10 +16,9 @@ echo === x86 ===
 cmake -S . -B build\x86 -A Win32 || goto :error
 cmake --build build\x86 --config Release || goto :error
 
-if not exist dist\x64 mkdir dist\x64
-if not exist dist\x86 mkdir dist\x86
-copy /y build\x64\Release\CCGoodNewsScreenSaver.scr dist\x64\ >nul || goto :error
-copy /y build\x86\Release\CCGoodNewsScreenSaver.scr dist\x86\ >nul || goto :error
+if not exist dist mkdir dist
+copy /y build\x64\Release\CCGoodNewsScreenSaver.scr dist\CCGoodNewsScreenSaver-x64.scr >nul || goto :error
+copy /y build\x86\Release\CCGoodNewsScreenSaver.scr dist\CCGoodNewsScreenSaver-x86.scr >nul || goto :error
 for %%F in (install.cmd uninstall.cmd README.md LICENSE NOTICE CHANGELOG.md) do copy /y %%F dist\ >nul
 
 echo.

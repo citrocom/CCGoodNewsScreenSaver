@@ -4,7 +4,7 @@ rem CCGoodNewsScreenSaver - Copyright (c) 2026 Markus Debus, CITRO Computer
 rem
 rem install.cmd - Installs CCGoodNewsScreenSaver into the Windows system folder
 rem and opens the Screen Saver Settings dialog with it selected.
-rem Expects x64\CCGoodNewsScreenSaver.scr and x86\CCGoodNewsScreenSaver.scr next to this script.
+rem Expects CCGoodNewsScreenSaver-x64.scr / -x86.scr (or x64\ and x86\ subfolders) next to this script.
 
 setlocal
 cd /d "%~dp0"
@@ -18,10 +18,12 @@ if errorlevel 1 (
 )
 
 rem --- Pick the build that matches Windows (ARM64 runs the x64 build) -------
-set "SRC=x64\CCGoodNewsScreenSaver.scr"
-if /i "%PROCESSOR_ARCHITECTURE%"=="x86" if not defined PROCESSOR_ARCHITEW6432 set "SRC=x86\CCGoodNewsScreenSaver.scr"
+set "ARCH=x64"
+if /i "%PROCESSOR_ARCHITECTURE%"=="x86" if not defined PROCESSOR_ARCHITEW6432 set "ARCH=x86"
+set "SRC=CCGoodNewsScreenSaver-%ARCH%.scr"
+if not exist "%SRC%" set "SRC=%ARCH%\CCGoodNewsScreenSaver.scr"
 if not exist "%SRC%" (
-    echo ERROR: %SRC% not found next to this script.
+    echo ERROR: CCGoodNewsScreenSaver-%ARCH%.scr not found next to this script.
     pause
     exit /b 1
 )
@@ -36,7 +38,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-echo CCGoodNewsScreenSaver installed to %SystemRoot%\System32.
+echo CCGoodNewsScreenSaver (%ARCH%) installed to %SystemRoot%\System32.
 
 rem --- Select it and open the Screen Saver Settings dialog -----------------
 rundll32.exe desk.cpl,InstallScreenSaver %SystemRoot%\System32\CCGoodNewsScreenSaver.scr
