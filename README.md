@@ -2,7 +2,7 @@
 
 A Windows screen saver that shows **current good news** - solutions-oriented, positive stories from
 hand-picked news sources, with headline, short teaser, source, date and a QR code that leads to the full
-article.
+article. If you like, it mixes in **general news** (news agencies, public broadcasters) at a ratio you choose.
 
 ![CCGoodNewsScreenSaver with buttons (interactive mode)](docs/screenshots/saver_sunrise_interactive.png)
 
@@ -21,13 +21,16 @@ Settings on Windows 11 (the dialog follows the Windows display language):
 
 - Current good news from curated RSS/Atom feeds - headline, teaser, source and date ("today", "yesterday", ...)
 - **QR code** with the link to the article: scan it with your phone and read on
-- **26 news sources in 10 languages, grouped by language** - switch a whole language or single sources on and off
-- **Own feeds**: add any RSS or Atom feed (e.g. your local newspaper's good news or your company news on a
-  network share)
+- **26 good news sources and 37 general news sources in 10 languages**, in two separate lists grouped by language -
+  switch a whole language or single sources on and off
+- **Mix of good and general news** adjustable in steps of 5 % (default 75 % good news, 25 % general news; 100 %
+  shows only good news). When both are mixed, every item is marked "Good news" or "News"
+- **Own feeds** for both lists: add any RSS or Atom feed as good news or as general news (e.g. your company news on a
+  network share, your local newspaper) - they take part in the mix like the built-in sources
 - **Automatic health check** of every source: sources that do not work (any more) are skipped, see below
 - **Interactive mode** (optional): the screen saver stays open when the mouse is moved - click a headline to open
   the article in your browser
-- Filter: hide news containing certain words; hide news older than 1-60 days
+- **Word filter**, separately for good news and general news; hide news older than 1-60 days
 - Color themes: Sunrise, Ocean, Forest, Lavender, Night, Paper (light) and Random
 - Softly animated background, status bar with date and time (both optional)
 - Font, text size and display time adjustable
@@ -63,14 +66,15 @@ The release files are signed (Markus Debus).
 | Monitors | All monitors, primary monitor only, or one specific monitor; optionally the same news on all monitors |
 | Do not close when the mouse is moved | Interactive mode, see below |
 | Language | Language of the settings and the screen texts - automatic (Windows display language) or chosen manually |
-| News sources | Tree of all sources grouped by language: check a language to switch all its sources. Every source shows its status |
-| All / None | Switch all sources on or off |
-| Own feeds... | Editor for your own feeds, with import and export |
+| Good news / General news | Two lists of sources grouped by language: check a language to switch all its sources. Every source shows its status |
+| All / None | Switch all sources of the list on or off |
+| Own feeds... | Editor for your own feeds of the list (good news or general news), with import and export |
+| Good news : general news | Mix of both types in steps of 5 %: 75 % / 25 % shows three good news, then one general news item. At 100 % only good news are shown, at 0 % only general news; sources of a type that is not shown are not downloaded (default 75 %). Own feeds count as the type of their list |
 | Check now | Downloads all switched-on sources at once and shows whether they can be used |
 | Update every | How often the sources are checked for new news (30 minutes to 12 hours) |
 | Maximum age of news | Older news are hidden; a source without news in this period is skipped (1-60 days, default 7) |
 | Use the online list of withdrawn feeds | See [Online notice list](#online-notice-list) |
-| Filter | News whose headline or teaser contains one of these words or phrases are not shown |
+| Filter | Two lists, for good news and for general news: news whose headline or teaser contains one of these words or phrases are not shown |
 
 **Defaults** resets everything except your own feeds and the language. **Test** starts the screen saver with the
 current, not yet saved settings.
@@ -92,9 +96,12 @@ the screen saver closes - the browser then opens behind the logon screen.
 
 ## News sources
 
-26 built-in sources in 10 languages (all can be switched on and off; by default the sources in the Windows display
-language are on, English otherwise). Each one was checked for a working feed with current news when it was added;
-the [health check](#health-check) takes care of sources that stop working later.
+63 built-in sources in 10 languages, in two lists: **26 good news sources** and **37 general news sources**. All
+can be switched on and off; by default the sources of both lists in the Windows display language are on (English
+otherwise). Each one was checked for a working feed with current news when it was added; the
+[health check](#health-check) takes care of sources that stop working later.
+
+### Good news
 
 | Language | Source | Feed |
 |---|---|---|
@@ -125,6 +132,51 @@ the [health check](#health-check) takes care of sources that stop working later.
 | Romanian | România Pozitivă | https://www.romaniapozitiva.ro/feed/ |
 | Czech | Pozitivní zprávy | https://www.pozitivni-zpravy.cz/feed/ |
 
+### General news
+
+Mostly public broadcasters and news agencies. They are mixed in at the ratio set in the settings (default 75 % good
+news, 25 % general news); at 100 % they are neither shown nor downloaded.
+
+| Language | Source | Feed |
+|---|---|---|
+| German | tagesschau | https://www.tagesschau.de/index~rss2.xml |
+| German | ZDFheute | https://www.zdfheute.de/rss/zdf/nachrichten |
+| German | Deutschlandfunk | https://www.deutschlandfunk.de/nachrichten-100.rss |
+| German | ORF.at | https://rss.orf.at/news.xml |
+| German | SRF News | https://www.srf.ch/news/bnf/rss/1646 |
+| English | BBC News | https://feeds.bbci.co.uk/news/rss.xml |
+| English | DW English | https://rss.dw.com/rdf/rss-en-all |
+| English | NPR News | https://feeds.npr.org/1001/rss.xml |
+| English | RTÉ News | https://www.rte.ie/feeds/rss/?index=/news/ |
+| English | Al Jazeera English | https://www.aljazeera.com/xml/rss/all.xml |
+| French | franceinfo | https://www.francetvinfo.fr/titres.rss |
+| French | RFI | https://www.rfi.fr/fr/rss |
+| French | France 24 | https://www.france24.com/fr/rss |
+| French | RTBF Info | https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml |
+| Spanish | RTVE Noticias | https://api2.rtve.es/rss/temas_noticias.xml |
+| Spanish | DW Español | https://rss.dw.com/rdf/rss-sp-all |
+| Spanish | France 24 Español | https://www.france24.com/es/rss |
+| Spanish | Europa Press | https://www.europapress.es/rss/rss.aspx |
+| Italian | ANSA | https://www.ansa.it/sito/ansait_rss.xml |
+| Italian | RaiNews | https://www.rainews.it/rss/tutti |
+| Italian | Sky TG24 | https://tg24.sky.it/rss/tg24.xml |
+| Portuguese | RTP Notícias | https://www.rtp.pt/noticias/rss |
+| Portuguese | Agência Brasil | https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml |
+| Portuguese | DW Brasil | https://rss.dw.com/rdf/rss-br-all |
+| Portuguese | g1 | https://g1.globo.com/rss/g1/ |
+| Dutch | NOS | https://feeds.nos.nl/nosnieuwsalgemeen |
+| Dutch | VRT NWS | https://www.vrt.be/vrtnws/nl.rss.articles.xml |
+| Dutch | NU.nl | https://www.nu.nl/rss/Algemeen |
+| Polish | TVN24 | https://tvn24.pl/najnowsze.xml |
+| Polish | RMF24 | https://www.rmf24.pl/feed |
+| Polish | DW Polski | https://rss.dw.com/rdf/rss-pol-all |
+| Romanian | Digi24 | https://www.digi24.ro/rss |
+| Romanian | Radio România Actualități | https://www.romania-actualitati.ro/rss |
+| Romanian | G4Media | https://www.g4media.ro/feed |
+| Czech | ČT24 | https://ct24.ceskatelevize.cz/rss/hlavni-zpravy |
+| Czech | iROZHLAS | https://www.irozhlas.cz/rss/irozhlas |
+| Czech | ČTK (České noviny) | https://www.ceskenoviny.cz/sluzby/rss/zpravy.php |
+
 Suggestions for more sources (especially in languages with only one or two sources) are welcome - please open an
 issue with the feed address.
 
@@ -132,7 +184,9 @@ CCGoodNewsScreenSaver is not affiliated with any of these publishers.
 
 ### Own feeds
 
-Click **Own feeds...** in the settings. One feed per line:
+Both lists in the settings have their own **Own feeds...** button: one for your own **good news** feeds, one for
+your own **general news** feeds. Own feeds are mixed in at the set ratio like the built-in sources of their list
+(e.g. at 75 % / 25 % an own general news feed shares the 25 % with the built-in general news). One feed per line:
 
 ```
 Name | Address
@@ -145,11 +199,17 @@ Name | Address | Language
   language it appears under "Other languages".
 - Lines starting with `#` are comments. New feeds are switched on automatically.
 
-Example:
+Example for the good news list:
 
 ```
 Company news | \\fileserver\intranet\news.xml | de
 My favorite blog | https://example.org/feed/ | en
+```
+
+Example for the general news list:
+
+```
+Local newspaper | https://example.org/news/rss | de
 ```
 
 ### Health check
@@ -190,6 +250,10 @@ adds addresses or content.
   nothing is collected or forwarded.
 - Only **headline, a short teaser and the link** of each item are shown - no images, no full texts. All rights to
   the news remain with the publishers.
+- The same applies to the general news sources. Their publishers offer the feeds for news readers and, in part,
+  for use on other websites with a credit; the screen saver always shows the name of the source with every item.
+  Single publishers allow more (Agência Brasil, for example, allows reproduction with a credit), others reserve all
+  rights - the terms of each publisher apply.
 - Showing the news on your own screen is private use. **Showing them on screens that other people can see (e.g.
   reception, waiting room, shop window) is a legal grey area** - please check this yourself before such a use, or
   ask the publisher.

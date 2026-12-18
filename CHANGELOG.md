@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 - 2026-12-18
+
+- General news in addition to good news: 37 built-in general news sources in all 10 languages (mostly public
+  broadcasters and news agencies) in a separate list in the settings, grouped by language like the good news
+- Adjustable mix of good and general news in steps of 5 % (default 75 % / 25 %; 100 % = good news only). Sources of
+  a type that is not shown are not downloaded
+- When both types are mixed, each item on the screen is marked "Good news" or "News"
+- Own feeds for both lists: "Own feeds..." for good news and for general news; own feeds take part in the mix like
+  the built-in sources of their list
+- Word filter separately for good news and general news
+- Settings of version 1.0 are kept; the general news sources in the display language are switched on once
+- Feed dates with month names in other languages (e.g. Italian "dic", French "déc.") are understood
+- Settings dialog: two source lists side by side, each with "All", "None", "Own feeds..." and a counter
+- "Defaults" keeps your own feeds switched on
+
 ## 1.0.0 - 2026-12-17
 
 First release.

@@ -17,7 +17,7 @@ NewsStore::~NewsStore()
 void NewsStore::Start(const Settings& settings, bool network)
 {
     settings_ = settings;
-    feeds_ = settings.EnabledFeeds();
+    feeds_ = settings.ActiveFeeds();
     network_ = network;
     notices_ = settings.onlineNotices ? LoadFeedNotices(false) : std::map<std::wstring, std::wstring>();
     for (const auto& f : feeds_) LoadFeed(f);
@@ -78,6 +78,7 @@ void NewsStore::LoadFeed(const FeedSource& feed)
         FeedState state = EvaluateFeed(LoadFeedHealth(feed), UnixNow(), settings_.maxAgeDays);
         use = IsFeedUsable(state) && LoadCachedFeed(feed, parsed);
     }
+    for (auto& it : parsed.items) it.general = feed.general;
     std::lock_guard<std::mutex> lock(mutex_);
     if (use) {
         byFeed_[feed.id] = parsed.items;
@@ -154,15 +155,19 @@ bool IsBlocked(const NewsItem& item, const std::vector<std::wstring>& blockedLow
 
 void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& settings)
 {
-    std::vector<std::wstring> blocked;
-    for (const auto& w : SplitLines(settings.blockedWords))
-        if (w[0] != L'#') blocked.push_back(ToLower(w));
+    // Separate word filters for good news [0] and general news [1].
+    std::vector<std::wstring> blocked[2];
+    for (int t = 0; t < 2; ++t)
+        for (const auto& w : SplitLines(t ? settings.blockedNewsWords : settings.blockedWords))
+            if (w[0] != L'#') blocked[t].push_back(ToLower(w));
     long long cutoff = UnixNow() - settings.maxAgeDays * 86400LL;
+    share_ = settings.goodShare;
 
     std::map<std::wstring, std::vector<const NewsItem*>> byFeed;
     for (const auto& it : all) {
         if (it.published != 0 && it.published < cutoff) continue;
-        if (IsBlocked(it, blocked)) continue;
+        if (it.general ? share_ >= 100 : share_ <= 0) continue;   // type switched off by the share
+        if (IsBlocked(it, blocked[it.general ? 1 : 0])) continue;
         byFeed[it.feedId].push_back(&it);
     }
     std::vector<std::pair<double, std::wstring>> feeds;
@@ -176,14 +181,15 @@ void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& setti
     std::sort(feeds.begin(), feeds.end());
     sources_ = static_cast<int>(feeds.size());
 
-    // Round robin over the feeds, newest news of every feed first.
-    order_.clear();
+    // Round robin over the feeds of each type, newest news of every feed first.
+    order_[0].clear();
+    order_[1].clear();
     for (size_t round = 0;; ++round) {
         bool any = false;
         for (const auto& f : feeds) {
             const auto& list = byFeed[f.second];
             if (round < list.size()) {
-                order_.push_back(*list[round]);
+                order_[list[round]->general ? 1 : 0].push_back(*list[round]);
                 any = true;
             }
         }
@@ -191,21 +197,39 @@ void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& setti
     }
 }
 
-bool NewsPicker::Next(NewsItem& out)
+bool NewsPicker::NextFrom(int list, NewsItem& out)
 {
-    if (order_.empty()) return false;
+    const auto& order = order_[list];
+    if (order.empty()) return false;
     for (int pass = 0; pass < 2; ++pass) {
-        for (const auto& it : order_) {
+        for (const auto& it : order) {
             std::wstring key = it.Key();
-            if (shown_.count(key) || (key == last_ && order_.size() > 1)) continue;
+            if (shown_.count(key) || (key == last_ && order.size() > 1)) continue;
             shown_.insert(key);
             last_ = key;
             out = it;
             return true;
         }
-        shown_.clear();   // everything was shown: start over
+        // Everything of this type was shown: start this type over.
+        for (const auto& it : order) shown_.erase(it.Key());
     }
-    out = order_.front();
+    out = order.front();
     last_ = out.Key();
     return true;
+}
+
+bool NewsPicker::Next(NewsItem& out)
+{
+    // Ratio counter: every step adds the share of good news; 100 credit points buy one good news item.
+    // Starts with a good news item.
+    if (credit_ < 0) credit_ = 100 - share_;
+    credit_ += share_;
+    int list = 1;
+    if (credit_ >= 100) {
+        credit_ -= 100;
+        list = 0;
+    }
+    bool ok = NextFrom(list, out) || NextFrom(1 - list, out);   // other type if nothing of this type is available
+    if (ok) out.showType = Mixed();
+    return ok;
 }

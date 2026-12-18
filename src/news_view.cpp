@@ -359,8 +359,9 @@ void NewsView::LayoutSlide(Slide& sl)
     float qrGap = qrSize > 0 ? 48 * s : 0;
     float textW = cardW - 2 * pad - qrSize - qrGap;
 
-    // meta line: SOURCE  ·  date
+    // meta line: [TYPE  ·]  SOURCE  ·  date  (the type only if good and general news are mixed)
     std::wstring meta = Upper(it.source);
+    if (it.showType) meta = Upper(Tr(it.general ? L"screen.tag_general" : L"screen.tag_good")) + L"   \u00B7   " + meta;
     std::wstring date = DateText(it.published);
     if (!date.empty()) meta += L"   \u00B7   " + date;
     sl.meta = MakeLayout(meta, fmtMeta_, textW);

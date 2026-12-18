@@ -16,13 +16,16 @@ struct FeedSource {
     std::wstring url;       // http(s) URL or a local file path (for own news and testing)
     std::wstring lang;      // "de", "en", ... ("" = unknown)
     bool builtIn = true;
+    bool general = false;   // false = good news, true = general news
 };
 
 const std::vector<FeedSource>& BuiltInFeeds();
 
 // Custom feeds: one feed per line, "Name | URL" or "Name | URL | language". Lines starting with # are comments.
-std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, int* ignored = nullptr);
+// There are two lists: own good news feeds and own general news feeds (general = true).
+std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, bool general, int* ignored = nullptr);
 extern const wchar_t* const kDefaultCustomFeeds;
+extern const wchar_t* const kDefaultCustomNewsFeeds;
 
 struct NewsItem {
     std::wstring title;     // plain text
@@ -31,6 +34,8 @@ struct NewsItem {
     std::wstring source;    // name of the feed
     std::wstring feedId;
     long long published = 0;   // Unix time, 0 = unknown
+    bool general = false;      // from a general news feed (not a good news feed)
+    bool showType = false;     // show "Good news" / "News" on screen (set by NewsPicker if both types are mixed)
 
     std::wstring Key() const { return link.empty() ? title : link; }
 };

@@ -4,11 +4,11 @@
 #pragma once
 
 #define VER_MAJOR 1
-#define VER_MINOR 0
+#define VER_MINOR 1
 #define VER_PATCH 0
 #define VER_BUILD 0
-#define VER_STRING "1.0.0"
-#define VER_STRING_W L"1.0.0"
+#define VER_STRING "1.1.0"
+#define VER_STRING_W L"1.1.0"
 
 #define IDI_APP                 100
 
@@ -43,6 +43,16 @@
 #define IDC_DEFAULTS            227
 #define IDC_TEST                228
 #define IDC_LEGAL               229
+#define IDC_NEWSFEEDS           230
+#define IDC_ALL2                231
+#define IDC_NONE2               232
+#define IDC_RATIO               233
+#define IDC_RATIO_VAL           234
+#define IDC_GOOD_COUNT          235
+#define IDC_NEWS_COUNT          236
+#define IDC_CUSTOM2             237
+#define IDC_BLOCKED2            238
+#define IDC_LBL_BLOCKED2        239
 #define IDC_GRP_APPEARANCE      240
 #define IDC_LBL_THEME           241
 #define IDC_LBL_FONT            242
@@ -56,6 +66,9 @@
 #define IDC_GRP_FILTER          250
 #define IDC_LBL_BLOCKED         251
 #define IDC_LBL_LANGUAGE        252
+#define IDC_GRP_GOOD            253
+#define IDC_GRP_NEWS            254
+#define IDC_LBL_RATIO           255
 
 // Custom feeds dialog
 #define IDD_CUSTOM              300

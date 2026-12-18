@@ -44,19 +44,25 @@ struct Settings {
     bool interactive = false;    // do not close on mouse movement; headlines can be clicked
     int refreshMinutes = 60;
     int maxAgeDays = 7;
+    int goodShare = 75;          // share of good news in percent (0..100, steps of 5); the rest is general news
     bool onlineNotices = true;   // use the online notice list of withdrawn feeds
     std::wstring enabledFeeds;   // ";id;id;" - built-in and custom feeds that are switched on
     bool feedsInitialized = false;
-    std::wstring customFeeds;    // text of the custom feed list
-    std::wstring blockedWords;   // one word or phrase per line
+    std::wstring customFeeds;        // text of the list of own good news feeds
+    std::wstring customNewsFeeds;    // text of the list of own general news feeds
+    std::wstring blockedWords;       // word filter for good news: one word or phrase per line
+    std::wstring blockedNewsWords;   // word filter for general news
     std::wstring language;       // user interface language ("" = system language)
 
     bool IsFeedEnabled(const std::wstring& id) const;
     void SetFeedEnabled(const std::wstring& id, bool enabled);
     void InitDefaultFeeds();     // built-in feeds in the Windows display language (English if none)
+    void EnableDefaultFeeds(bool general);   // switches on the built-in feeds of one type in that language
 
     std::vector<FeedSource> AllFeeds() const;       // built-in + custom
     std::vector<FeedSource> EnabledFeeds() const;
+    // Enabled feeds of the types that are shown with the current share (no general news at 100 %, ...).
+    std::vector<FeedSource> ActiveFeeds() const;
 
     void Load(bool test = false);
     void Save(bool test = false) const;

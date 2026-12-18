@@ -45,23 +45,30 @@ void Settings::SetFeedEnabled(const std::wstring& id, bool enabled)
     }
 }
 
-void Settings::InitDefaultFeeds()
+void Settings::EnableDefaultFeeds(bool general)
 {
-    enabledFeeds.clear();
     std::wstring lang = language.empty() ? SystemLanguageCode() : language;
     bool any = false;
     for (const auto& f : BuiltInFeeds())
-        if (f.lang == lang) any = true;
+        if (f.lang == lang && f.general == general) any = true;
     if (!any) lang = L"en";
     for (const auto& f : BuiltInFeeds())
-        if (f.lang == lang) SetFeedEnabled(f.id, true);
+        if (f.lang == lang && f.general == general) SetFeedEnabled(f.id, true);
+}
+
+void Settings::InitDefaultFeeds()
+{
+    enabledFeeds.clear();
+    EnableDefaultFeeds(false);
+    EnableDefaultFeeds(true);
     feedsInitialized = true;
 }
 
 std::vector<FeedSource> Settings::AllFeeds() const
 {
     std::vector<FeedSource> all = BuiltInFeeds();
-    for (const auto& f : ParseCustomFeeds(customFeeds)) all.push_back(f);
+    for (const auto& f : ParseCustomFeeds(customFeeds, false)) all.push_back(f);
+    for (const auto& f : ParseCustomFeeds(customNewsFeeds, true)) all.push_back(f);
     return all;
 }
 
@@ -70,6 +77,14 @@ std::vector<FeedSource> Settings::EnabledFeeds() const
     std::vector<FeedSource> list;
     for (const auto& f : AllFeeds())
         if (IsFeedEnabled(f.id)) list.push_back(f);
+    return list;
+}
+
+std::vector<FeedSource> Settings::ActiveFeeds() const
+{
+    std::vector<FeedSource> list;
+    for (const auto& f : EnabledFeeds())
+        if (f.general ? goodShare < 100 : goodShare > 0) list.push_back(f);
     return list;
 }
 
@@ -123,7 +138,9 @@ template <size_t N> static int Nearest(const int (&choices)[N], int v)
 void Settings::Load(bool test)
 {
     *this = Settings();
+    bool hasShare = false;
     customFeeds = kDefaultCustomFeeds;
+    customNewsFeeds = kDefaultCustomNewsFeeds;
     HKEY key = nullptr;
     // The interface language always lives in the main key (the test run has no dialog).
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kRegKey, 0, KEY_READ, &key) == ERROR_SUCCESS) {
@@ -145,15 +162,20 @@ void Settings::Load(bool test)
         interactive = ReadDword(key, L"StayOpenOnMouseMove", interactive) != 0;
         refreshMinutes = Nearest(kRefreshChoices, static_cast<int>(ReadDword(key, L"RefreshMinutes", refreshMinutes)));
         maxAgeDays = Nearest(kMaxAgeChoices, static_cast<int>(ReadDword(key, L"MaxAgeDays", maxAgeDays)));
+        hasShare = HasValue(key, L"GoodNewsShare");
+        goodShare = Clamp<int>(static_cast<int>(ReadDword(key, L"GoodNewsShare", goodShare)), 0, 100) / 5 * 5;
         onlineNotices = ReadDword(key, L"OnlineNotices", onlineNotices) != 0;
         feedsInitialized = HasValue(key, L"EnabledFeeds");
         enabledFeeds = ReadString(key, L"EnabledFeeds", L"");
         customFeeds = ReadString(key, L"CustomFeeds", customFeeds);
+        customNewsFeeds = ReadString(key, L"CustomNewsFeeds", customNewsFeeds);
         blockedWords = ReadString(key, L"BlockedWords", L"");
+        blockedNewsWords = ReadString(key, L"BlockedNewsWords", L"");
         RegCloseKey(key);
     }
     if (fontName.empty()) fontName = L"Segoe UI";
     if (!feedsInitialized) InitDefaultFeeds();
+    else if (!hasShare) EnableDefaultFeeds(true);   // settings of version 1.0: switch on the general news once
 }
 
 void Settings::Save(bool test) const
@@ -176,10 +198,13 @@ void Settings::Save(bool test) const
     WriteDword(key, L"StayOpenOnMouseMove", interactive);
     WriteDword(key, L"RefreshMinutes", refreshMinutes);
     WriteDword(key, L"MaxAgeDays", maxAgeDays);
+    WriteDword(key, L"GoodNewsShare", goodShare);
     WriteDword(key, L"OnlineNotices", onlineNotices);
     WriteString(key, L"EnabledFeeds", enabledFeeds.empty() ? L";" : enabledFeeds);
     WriteString(key, L"CustomFeeds", customFeeds);
+    WriteString(key, L"CustomNewsFeeds", customNewsFeeds);
     WriteString(key, L"BlockedWords", blockedWords);
+    WriteString(key, L"BlockedNewsWords", blockedNewsWords);
     if (!test) WriteString(key, L"Language", language);
     RegCloseKey(key);
 }

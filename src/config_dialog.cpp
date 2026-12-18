@@ -2,8 +2,9 @@
 // CCGoodNewsScreenSaver - Copyright (c) 2026 Markus Debus, CITRO Computer
 // See LICENSE and NOTICE for details.
 //
-// Settings dialog (localized, with tooltips): appearance, monitors, interactive mode, news sources grouped by
-// language (groups and single feeds can be switched on and off), custom feeds, feed check and filter.
+// Settings dialog (localized, with tooltips): appearance, monitors, interactive mode, two lists of news sources
+// (good news and general news, grouped by language; groups and single feeds can be switched on and off), the mix of
+// both types, custom feeds, feed check and filter.
 
 #include "config_dialog.h"
 
@@ -39,6 +40,7 @@ HWND g_tipCustom = nullptr;
 HFONT g_monoFont = nullptr;
 bool g_filling = false;
 HANDLE g_checkThread = nullptr;
+int g_infoTree = IDC_FEEDS;                            // tree whose selection is shown below the lists
 HIMAGELIST g_checkImages = nullptr;
 volatile LONG g_cancelCheck = 0;
 
@@ -55,9 +57,13 @@ const TextItem kMainTexts[] = {
     { IDC_LBL_LANGUAGE, L"lbl.language" },     { IDC_LEGAL, L"legal.short" },
     { IDC_GRP_FEEDS, L"grp.feeds" },           { IDC_ALL, L"btn.all" },
     { IDC_NONE, L"btn.none" },                 { IDC_CUSTOM, L"btn.custom" },
+    { IDC_GRP_GOOD, L"grp.good" },             { IDC_GRP_NEWS, L"grp.general" },
+    { IDC_ALL2, L"btn.all" },                  { IDC_NONE2, L"btn.none" },
+    { IDC_LBL_RATIO, L"lbl.ratio" },
     { IDC_CHECK, L"btn.check" },               { IDC_LBL_REFRESH, L"lbl.refresh" },
     { IDC_LBL_MAXAGE, L"lbl.maxage" },         { IDC_NOTICES, L"chk.notices" },
     { IDC_GRP_FILTER, L"grp.filter" },         { IDC_LBL_BLOCKED, L"lbl.blocked" },
+    { IDC_LBL_BLOCKED2, L"lbl.blocked_news" }, { IDC_CUSTOM2, L"btn.custom" },
     { IDC_ABOUT, L"btn.about" },               { IDC_DEFAULTS, L"btn.defaults" },
     { IDC_TEST, L"btn.test" },                 { IDOK, L"btn.ok" },
     { IDCANCEL, L"btn.cancel" },
@@ -72,9 +78,12 @@ const TextItem kMainTips[] = {
     { IDC_INTERACTIVE, L"tip.interactive" },
     { IDC_LANGUAGE, L"tip.language" },   { IDC_FEEDS, L"tip.feeds" },
     { IDC_ALL, L"tip.all" },             { IDC_NONE, L"tip.none" },
+    { IDC_NEWSFEEDS, L"tip.newsfeeds" }, { IDC_ALL2, L"tip.all2" },
+    { IDC_NONE2, L"tip.none2" },         { IDC_RATIO, L"tip.ratio" },
     { IDC_CUSTOM, L"tip.custom" },       { IDC_CHECK, L"tip.check" },
     { IDC_REFRESH, L"tip.refresh" },     { IDC_MAXAGE, L"tip.maxage" },
     { IDC_NOTICES, L"tip.notices" },     { IDC_BLOCKED, L"tip.blocked" },
+    { IDC_BLOCKED2, L"tip.blocked_news" }, { IDC_CUSTOM2, L"tip.custom2" },
     { IDC_ABOUT, L"tip.about" },         { IDC_DEFAULTS, L"tip.defaults" },
     { IDC_TEST, L"tip.test" },
 };
@@ -165,10 +174,17 @@ bool FileDialog(HWND owner, bool save, std::wstring& path, const wchar_t* defNam
 // ------------------------------------------------------------------------------------------------------------
 // Custom feeds dialog
 
+// Parameter of the custom feeds dialog: the list text (in/out) and its type.
+struct CustomList {
+    std::wstring text;
+    bool general;
+};
+
 void UpdateCustomInfo(HWND dlg)
 {
+    auto* list0 = reinterpret_cast<CustomList*>(GetWindowLongPtrW(dlg, GWLP_USERDATA));
     int ignored = 0;
-    auto list = ParseCustomFeeds(GetEditText(dlg, IDC_CUSTOM_EDIT), &ignored);
+    auto list = ParseCustomFeeds(GetEditText(dlg, IDC_CUSTOM_EDIT), list0 && list0->general, &ignored);
     std::wstring info = Format(Tr(L"custom.info").c_str(), static_cast<int>(list.size()));
     if (ignored) info += Format(Tr(L"custom.ignored").c_str(), ignored);
     SetDlgItemTextW(dlg, IDC_CUSTOM_INFO, info.c_str());
@@ -178,14 +194,14 @@ INT_PTR CALLBACK CustomProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
     case WM_INITDIALOG: {
-        auto* text = reinterpret_cast<std::wstring*>(lp);
+        auto* list = reinterpret_cast<CustomList*>(lp);
         SetWindowLongPtrW(dlg, GWLP_USERDATA, lp);
-        SetWindowTextW(dlg, Tr(L"custom.title").c_str());
+        SetWindowTextW(dlg, Tr(list->general ? L"custom.title_news" : L"custom.title").c_str());
         ApplyTexts(dlg, kCustomTexts);
         HWND edit = GetDlgItem(dlg, IDC_CUSTOM_EDIT);
         if (g_monoFont) SendMessageW(edit, WM_SETFONT, reinterpret_cast<WPARAM>(g_monoFont), TRUE);
         SendMessageW(edit, EM_SETLIMITTEXT, 256 * 1024, 0);
-        SetWindowTextW(edit, ToCrLf(*text).c_str());
+        SetWindowTextW(edit, ToCrLf(list->text).c_str());
         UpdateCustomInfo(dlg);
         g_tipCustom = CreateTips(dlg, nullptr, kCustomTips);
         SetFocus(edit);
@@ -210,14 +226,15 @@ INT_PTR CALLBACK CustomProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         }
         case IDC_EXPORT: {
             std::wstring path;
-            if (FileDialog(dlg, true, path, L"goodnews_feeds.txt") &&
+            auto* list = reinterpret_cast<CustomList*>(GetWindowLongPtrW(dlg, GWLP_USERDATA));
+            if (FileDialog(dlg, true, path, list->general ? L"news_feeds.txt" : L"goodnews_feeds.txt") &&
                 !WriteTextFile(path, GetEditText(dlg, IDC_CUSTOM_EDIT)))
                 MessageBoxW(dlg, Tr(L"msg.write_fail").c_str(), APP_NAME, MB_ICONWARNING);
             return TRUE;
         }
         case IDOK: {
-            auto* text = reinterpret_cast<std::wstring*>(GetWindowLongPtrW(dlg, GWLP_USERDATA));
-            *text = GetEditText(dlg, IDC_CUSTOM_EDIT);
+            auto* list = reinterpret_cast<CustomList*>(GetWindowLongPtrW(dlg, GWLP_USERDATA));
+            list->text = GetEditText(dlg, IDC_CUSTOM_EDIT);
             EndDialog(dlg, IDOK);
             return TRUE;
         }
@@ -231,7 +248,12 @@ INT_PTR CALLBACK CustomProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 // ------------------------------------------------------------------------------------------------------------
-// Feed tree: language groups with their feeds
+// Feed trees (good news / general news): language groups with their feeds
+
+bool IsGeneralTree(HWND tv)
+{
+    return GetDlgCtrlID(tv) == IDC_NEWSFEEDS;
+}
 
 std::wstring LanguageName(const std::wstring& code)
 {
@@ -245,11 +267,13 @@ std::wstring LanguageName(const std::wstring& code)
     return name;
 }
 
-// Language groups in display order: interface language, English, then the others by name, "other" last.
-std::vector<std::wstring> GroupOrder()
+// Language groups of one tree in display order: interface language, English, then the others by name, "other"
+// last.
+std::vector<std::wstring> GroupOrder(bool general)
 {
     std::set<std::wstring> langs;
-    for (const auto& f : g_feeds) langs.insert(f.lang);
+    for (const auto& f : g_feeds)
+        if (f.general == general) langs.insert(f.lang);
     std::wstring ui = CurrentLanguageCode();
     std::vector<std::wstring> order(langs.begin(), langs.end());
     std::sort(order.begin(), order.end(), [&](const std::wstring& a, const std::wstring& b) {
@@ -321,8 +345,9 @@ void SetItemText(HWND tv, HTREEITEM item, const std::wstring& text)
 // Own check box images (state images 1 = off, 2 = on, 3 = partial), drawn with the visual style of the system.
 // The tree view's TVS_CHECKBOXES style is not used: it knows no "partial" state on all Windows versions and loses
 // its state when created from a dialog resource.
-void CreateCheckImages(HWND tv)
+void CreateCheckImages(HWND dlg)
 {
+    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
     int size = GetSystemMetrics(SM_CXSMICON);
     if (g_checkImages) ImageList_Destroy(g_checkImages);
     g_checkImages = ImageList_Create(size, size, ILC_COLOR24, 4, 0);
@@ -352,6 +377,7 @@ void CreateCheckImages(HWND tv)
     DeleteDC(dc);
     ReleaseDC(tv, screen);
     TreeView_SetImageList(tv, g_checkImages, TVSIL_STATE);
+    TreeView_SetImageList(GetDlgItem(dlg, IDC_NEWSFEEDS), g_checkImages, TVSIL_STATE);
 }
 
 // Group check box: on if all feeds are on, off if none, partial otherwise. Also updates the group label.
@@ -364,7 +390,7 @@ void UpdateGroup(HWND tv, HTREEITEM group)
     }
     SetCheck(tv, group, on == 0 ? CHECK_OFF : on == total ? CHECK_ON : CHECK_PARTIAL);
     LPARAM p = ItemParam(tv, group);
-    std::vector<std::wstring> order = GroupOrder();
+    std::vector<std::wstring> order = GroupOrder(IsGeneralTree(tv));
     size_t gi = static_cast<size_t>(-1 - p);
     if (gi < order.size())
         SetItemText(tv, group, LanguageName(order[gi]) + L"  " + Format(Tr(L"feeds.group_count").c_str(), on, total));
@@ -372,7 +398,17 @@ void UpdateGroup(HWND tv, HTREEITEM group)
 
 void UpdateFeedInfo(HWND dlg)
 {
-    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
+    for (int general = 0; general < 2; ++general) {
+        int on = 0, total = 0;
+        for (const auto& f : g_feeds) {
+            if (f.general != (general != 0)) continue;
+            ++total;
+            if (g_s.IsFeedEnabled(f.id)) ++on;
+        }
+        SetDlgItemTextW(dlg, general ? IDC_NEWS_COUNT : IDC_GOOD_COUNT,
+                        Format(Tr(L"feeds.tree_count").c_str(), on, total).c_str());
+    }
+    HWND tv = GetDlgItem(dlg, g_infoTree);
     HTREEITEM sel = TreeView_GetSelection(tv);
     LPARAM p = sel ? ItemParam(tv, sel) : -1;
     std::wstring info;
@@ -402,13 +438,12 @@ void UpdateFeedInfo(HWND dlg)
     SetDlgItemTextW(dlg, IDC_FEEDINFO, info.c_str());
 }
 
-void FillFeeds(HWND dlg)
+void FillTree(HWND tv)
 {
-    g_filling = true;
-    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
+    bool general = IsGeneralTree(tv);
     SendMessageW(tv, WM_SETREDRAW, FALSE, 0);
     TreeView_DeleteAllItems(tv);
-    std::vector<std::wstring> order = GroupOrder();
+    std::vector<std::wstring> order = GroupOrder(general);
     for (size_t gi = 0; gi < order.size(); ++gi) {
         TVINSERTSTRUCTW ins{};
         ins.hParent = TVI_ROOT;
@@ -421,7 +456,7 @@ void FillFeeds(HWND dlg)
         ins.item.stateMask = TVIS_BOLD | TVIS_EXPANDED;
         HTREEITEM group = TreeView_InsertItem(tv, &ins);
         for (size_t i = 0; i < g_feeds.size(); ++i) {
-            if (g_feeds[i].lang != order[gi]) continue;
+            if (g_feeds[i].lang != order[gi] || g_feeds[i].general != general) continue;
             std::wstring text = FeedLabel(g_feeds[i]);
             TVINSERTSTRUCTW c{};
             c.hParent = group;
@@ -439,26 +474,34 @@ void FillFeeds(HWND dlg)
     InvalidateRect(tv, nullptr, TRUE);
     HTREEITEM first = TreeView_GetRoot(tv);
     if (first) TreeView_EnsureVisible(tv, first);
+}
+
+void FillFeeds(HWND dlg)
+{
+    g_filling = true;
+    FillTree(GetDlgItem(dlg, IDC_FEEDS));
+    FillTree(GetDlgItem(dlg, IDC_NEWSFEEDS));
     g_filling = false;
     UpdateFeedInfo(dlg);
 }
 
-// Reads the check boxes of the tree into g_s.
+// Reads the check boxes of both trees into g_s.
 void ReadFeedChecks(HWND dlg)
 {
-    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
-    for (HTREEITEM g = TreeView_GetRoot(tv); g; g = TreeView_GetNextSibling(tv, g))
-        for (HTREEITEM c = TreeView_GetChild(tv, g); c; c = TreeView_GetNextSibling(tv, c)) {
-            LPARAM p = ItemParam(tv, c);
-            if (p >= 0 && p < static_cast<LPARAM>(g_feeds.size()))
-                g_s.SetFeedEnabled(g_feeds[p].id, GetCheck(tv, c) == CHECK_ON);
-        }
+    for (int id : { IDC_FEEDS, IDC_NEWSFEEDS }) {
+        HWND tv = GetDlgItem(dlg, id);
+        for (HTREEITEM g = TreeView_GetRoot(tv); g; g = TreeView_GetNextSibling(tv, g))
+            for (HTREEITEM c = TreeView_GetChild(tv, g); c; c = TreeView_GetNextSibling(tv, c)) {
+                LPARAM p = ItemParam(tv, c);
+                if (p >= 0 && p < static_cast<LPARAM>(g_feeds.size()))
+                    g_s.SetFeedEnabled(g_feeds[p].id, GetCheck(tv, c) == CHECK_ON);
+            }
+    }
 }
 
 // A check box was clicked: a group switches all its feeds (partial -> all on), a feed updates its group.
-void ToggleTreeItem(HWND dlg, HTREEITEM item)
+void ToggleTreeItem(HWND dlg, HWND tv, HTREEITEM item)
 {
-    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
     LPARAM p = ItemParam(tv, item);
     int target = GetCheck(tv, item) == CHECK_ON ? CHECK_OFF : CHECK_ON;
     if (p < 0) {
@@ -489,16 +532,16 @@ LRESULT CALLBACK TreeSubclass(HWND tv, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR,
 {
     if (wp == VK_SPACE && (msg == WM_KEYDOWN || msg == WM_CHAR)) {
         HTREEITEM item = TreeView_GetSelection(tv);
-        if (msg == WM_KEYDOWN && item) ToggleTreeItem(reinterpret_cast<HWND>(dlg), item);
+        if (msg == WM_KEYDOWN && item) ToggleTreeItem(reinterpret_cast<HWND>(dlg), tv, item);
         return 0;
     }
     if (msg == WM_NCDESTROY) RemoveWindowSubclass(tv, TreeSubclass, 1);
     return DefSubclassProc(tv, msg, wp, lp);
 }
 
-void SetAllFeeds(HWND dlg, bool on)
+void SetAllFeeds(HWND dlg, int treeId, bool on)
 {
-    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
+    HWND tv = GetDlgItem(dlg, treeId);
     for (HTREEITEM g = TreeView_GetRoot(tv); g; g = TreeView_GetNextSibling(tv, g)) {
         for (HTREEITEM c = TreeView_GetChild(tv, g); c; c = TreeView_GetNextSibling(tv, c))
             SetCheck(tv, c, on ? CHECK_ON : CHECK_OFF);
@@ -510,12 +553,14 @@ void SetAllFeeds(HWND dlg, bool on)
 
 void RefreshFeedLabels(HWND dlg)
 {
-    HWND tv = GetDlgItem(dlg, IDC_FEEDS);
-    for (HTREEITEM g = TreeView_GetRoot(tv); g; g = TreeView_GetNextSibling(tv, g))
-        for (HTREEITEM c = TreeView_GetChild(tv, g); c; c = TreeView_GetNextSibling(tv, c)) {
-            LPARAM p = ItemParam(tv, c);
-            if (p >= 0 && p < static_cast<LPARAM>(g_feeds.size())) SetItemText(tv, c, FeedLabel(g_feeds[p]));
-        }
+    for (int id : { IDC_FEEDS, IDC_NEWSFEEDS }) {
+        HWND tv = GetDlgItem(dlg, id);
+        for (HTREEITEM g = TreeView_GetRoot(tv); g; g = TreeView_GetNextSibling(tv, g))
+            for (HTREEITEM c = TreeView_GetChild(tv, g); c; c = TreeView_GetNextSibling(tv, c)) {
+                LPARAM p = ItemParam(tv, c);
+                if (p >= 0 && p < static_cast<LPARAM>(g_feeds.size())) SetItemText(tv, c, FeedLabel(g_feeds[p]));
+            }
+    }
     UpdateFeedInfo(dlg);
 }
 
@@ -661,6 +706,8 @@ void UpdateTrackLabels(HWND dlg)
     int disp = static_cast<int>(SendDlgItemMessageW(dlg, IDC_DISPLAY, TBM_GETPOS, 0, 0));
     SetDlgItemTextW(dlg, IDC_TEXTSIZE_VAL, Format(L"%d", size).c_str());
     SetDlgItemTextW(dlg, IDC_DISPLAY_VAL, Format(Tr(L"display.seconds").c_str(), disp).c_str());
+    int good = static_cast<int>(SendDlgItemMessageW(dlg, IDC_RATIO, TBM_GETPOS, 0, 0)) * 5;
+    SetDlgItemTextW(dlg, IDC_RATIO_VAL, Format(Tr(L"ratio.value").c_str(), good, 100 - good).c_str());
 }
 
 int IndexOf(const int* choices, int count, int v)
@@ -698,8 +745,10 @@ void LoadControls(HWND dlg)
     Check(dlg, IDC_INTERACTIVE, g_s.interactive);
     ComboBox_SetCurSel(GetDlgItem(dlg, IDC_REFRESH), IndexOf(kRefreshChoices, kRefreshChoiceCount, g_s.refreshMinutes));
     ComboBox_SetCurSel(GetDlgItem(dlg, IDC_MAXAGE), IndexOf(kMaxAgeChoices, kMaxAgeChoiceCount, g_s.maxAgeDays));
+    SendDlgItemMessageW(dlg, IDC_RATIO, TBM_SETPOS, TRUE, g_s.goodShare / 5);
     Check(dlg, IDC_NOTICES, g_s.onlineNotices);
     SetDlgItemTextW(dlg, IDC_BLOCKED, ToCrLf(g_s.blockedWords).c_str());
+    SetDlgItemTextW(dlg, IDC_BLOCKED2, ToCrLf(g_s.blockedNewsWords).c_str());
     FillFeeds(dlg);
     UpdateTrackLabels(dlg);
 }
@@ -729,8 +778,10 @@ void ReadControls(HWND dlg)
     g_s.interactive = Checked(dlg, IDC_INTERACTIVE);
     g_s.refreshMinutes = kRefreshChoices[std::max(0, ComboBox_GetCurSel(GetDlgItem(dlg, IDC_REFRESH)))];
     g_s.maxAgeDays = kMaxAgeChoices[std::max(0, ComboBox_GetCurSel(GetDlgItem(dlg, IDC_MAXAGE)))];
+    g_s.goodShare = static_cast<int>(SendDlgItemMessageW(dlg, IDC_RATIO, TBM_GETPOS, 0, 0)) * 5;
     g_s.onlineNotices = Checked(dlg, IDC_NOTICES);
     g_s.blockedWords = GetEditText(dlg, IDC_BLOCKED);
+    g_s.blockedNewsWords = GetEditText(dlg, IDC_BLOCKED2);
     HWND lang = GetDlgItem(dlg, IDC_LANGUAGE);
     int li = static_cast<int>(ComboBox_GetItemData(lang, ComboBox_GetCurSel(lang)));
     g_s.language = (li >= 0 && li < static_cast<int>(g_langs.size())) ? g_langs[li].code : L"";
@@ -774,9 +825,13 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         SendDlgItemMessageW(dlg, IDC_TEXTSIZE, TBM_SETRANGE, TRUE, MAKELPARAM(1, 10));
         SendDlgItemMessageW(dlg, IDC_DISPLAY, TBM_SETRANGE, TRUE, MAKELPARAM(6, 60));
         SendDlgItemMessageW(dlg, IDC_DISPLAY, TBM_SETTICFREQ, 6, 0);
+        SendDlgItemMessageW(dlg, IDC_RATIO, TBM_SETRANGE, TRUE, MAKELPARAM(0, 20));   // steps of 5 %
+        SendDlgItemMessageW(dlg, IDC_RATIO, TBM_SETTICFREQ, 5, 0);
+        SendDlgItemMessageW(dlg, IDC_RATIO, TBM_SETPAGESIZE, 0, 5);
         FillFonts(dlg);
-        CreateCheckImages(GetDlgItem(dlg, IDC_FEEDS));
+        CreateCheckImages(dlg);
         SetWindowSubclass(GetDlgItem(dlg, IDC_FEEDS), TreeSubclass, 1, reinterpret_cast<DWORD_PTR>(dlg));
+        SetWindowSubclass(GetDlgItem(dlg, IDC_NEWSFEEDS), TreeSubclass, 1, reinterpret_cast<DWORD_PTR>(dlg));
         ApplyLanguage(dlg);
         return TRUE;
     }
@@ -790,7 +845,7 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         return TRUE;
     case WM_THEMECHANGED:
     case WM_SYSCOLORCHANGE:
-        CreateCheckImages(GetDlgItem(dlg, IDC_FEEDS));
+        CreateCheckImages(dlg);
         break;
     case WM_APP_CHECKED:
         RefreshFeedLabels(dlg);
@@ -807,7 +862,7 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         return TRUE;
     case WM_NOTIFY: {
         auto* hdr = reinterpret_cast<NMHDR*>(lp);
-        if (hdr->idFrom == IDC_FEEDS && !g_filling) {
+        if ((hdr->idFrom == IDC_FEEDS || hdr->idFrom == IDC_NEWSFEEDS) && !g_filling) {
             HWND tv = hdr->hwndFrom;
             if (hdr->code == NM_CLICK) {
                 TVHITTESTINFO hit{};
@@ -816,7 +871,7 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
                 ScreenToClient(tv, &hit.pt);
                 HTREEITEM item = TreeView_HitTest(tv, &hit);
                 if (item && OnCheckBox(tv, item, hit.pt, hit.flags)) {
-                    ToggleTreeItem(dlg, item);
+                    ToggleTreeItem(dlg, tv, item);
                     SetWindowLongPtrW(dlg, DWLP_MSGRESULT, TRUE);
                     return TRUE;
                 }
@@ -827,6 +882,10 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
                     return TRUE;
                 }
             } else if (hdr->code == TVN_SELCHANGEDW) {
+                g_infoTree = static_cast<int>(hdr->idFrom);
+                UpdateFeedInfo(dlg);
+            } else if (hdr->code == NM_SETFOCUS) {
+                g_infoTree = static_cast<int>(hdr->idFrom);
                 UpdateFeedInfo(dlg);
             }
         }
@@ -849,18 +908,25 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
             return TRUE;
         case IDC_ALL:
         case IDC_NONE:
-            SetAllFeeds(dlg, LOWORD(wp) == IDC_ALL);
+            SetAllFeeds(dlg, IDC_FEEDS, LOWORD(wp) == IDC_ALL);
             return TRUE;
-        case IDC_CUSTOM: {
+        case IDC_ALL2:
+        case IDC_NONE2:
+            SetAllFeeds(dlg, IDC_NEWSFEEDS, LOWORD(wp) == IDC_ALL2);
+            return TRUE;
+        case IDC_CUSTOM:
+        case IDC_CUSTOM2: {
             ReadFeedChecks(dlg);
-            std::wstring text = g_s.customFeeds;
+            bool general = LOWORD(wp) == IDC_CUSTOM2;
+            std::wstring& target = general ? g_s.customNewsFeeds : g_s.customFeeds;
+            CustomList list{ target, general };
             if (DialogBoxParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDD_CUSTOM), dlg, CustomProc,
-                                reinterpret_cast<LPARAM>(&text)) == IDOK) {
+                                reinterpret_cast<LPARAM>(&list)) == IDOK) {
                 std::set<std::wstring> before;
-                for (const auto& f : ParseCustomFeeds(g_s.customFeeds)) before.insert(f.id);
-                g_s.customFeeds = text;
+                for (const auto& f : ParseCustomFeeds(target, general)) before.insert(f.id);
+                target = list.text;
                 g_feeds = g_s.AllFeeds();
-                for (const auto& f : ParseCustomFeeds(text))   // new custom feeds are switched on
+                for (const auto& f : ParseCustomFeeds(target, general))   // new custom feeds are switched on
                     if (!before.count(f.id)) g_s.SetFeedEnabled(f.id, true);
                 FillFeeds(dlg);
             }
@@ -876,8 +942,11 @@ INT_PTR CALLBACK ConfigProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         case IDC_DEFAULTS: {
             Settings d;
             d.language = g_s.language;         // the language is not a "look" setting - keep it
-            d.customFeeds = g_s.customFeeds;   // nor are the user's own feeds
+            d.customFeeds = g_s.customFeeds;   // nor are the user's own feeds (they stay switched on or off)
+            d.customNewsFeeds = g_s.customNewsFeeds;
             d.InitDefaultFeeds();
+            for (const auto& f : d.AllFeeds())
+                if (!f.builtIn && g_s.IsFeedEnabled(f.id)) d.SetFeedEnabled(f.id, true);
             g_s = d;
             g_feeds = g_s.AllFeeds();
             LoadControls(dlg);

@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <set>
 #include "../src/feeds.h"
+#include "../src/news.h"
+#include "../src/settings.h"
 
 static int g_fail = 0;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); ++g_fail; } } while (0)
@@ -37,6 +39,15 @@ int wmain()
     CHECK(ParseFeedDate(L"16 Dez 2026 14:09:38 GMT") == 1797430178LL);
     CHECK(ParseFeedDate(L"Wed, 16 Dec 2026 09:09:38 EST") == 1797430178LL);
     CHECK(ParseFeedDate(L"garbage") == 0);
+    // month names in other languages (Sky TG24: "ven, 18 dic 2026 07:05:00 GMT")
+    CHECK(ParseFeedDate(L"mer, 16 dic 2026 14:09:38 GMT") == 1797430178LL);
+    CHECK(ParseFeedDate(L"16 d\u00e9c. 2026 14:09:38 +0000") == 1797430178LL);
+    CHECK(ParseFeedDate(L"Mi, 16 Dez. 2026 15:09:38 +0100") == 1797430178LL);
+    CHECK(ParseFeedDate(L"1 juil 2026 10:00:00 GMT") == ParseFeedDate(L"1 Jul 2026 10:00:00 GMT"));
+    CHECK(ParseFeedDate(L"1 juin 2026 10:00:00 GMT") == ParseFeedDate(L"1 Jun 2026 10:00:00 GMT"));
+    CHECK(ParseFeedDate(L"1 jui 2026 10:00:00 GMT") == 0);   // ambiguous
+    CHECK(ParseFeedDate(L"3 mag 2026 10:00:00 GMT") == ParseFeedDate(L"3 May 2026 10:00:00 GMT"));
+    CHECK(ParseFeedDate(L"3 out 2026 10:00:00 GMT") == ParseFeedDate(L"3 Oct 2026 10:00:00 GMT"));
     // text
     CHECK(DecodeEntities(L"a &amp; b &#8222;x&#8220; &#x1F600;") == L"a & b \u201Ex\u201C \U0001F600");
     CHECK(CleanHtml(L"<p>Hello <b>World</b>!</p><p>Next</p>") == L"Hello World! Next");
@@ -111,9 +122,14 @@ int wmain()
 
     // custom feed list
     int ignored = 0;
-    auto list = ParseCustomFeeds(L"# c\nMy | https://a.example/feed | FR\nhttps://b.example/rss\nBad | ftp://x\nLocal | C:\\n.xml\n", &ignored);
+    auto list = ParseCustomFeeds(L"# c\nMy | https://a.example/feed | FR\nhttps://b.example/rss\nBad | ftp://x\nLocal | C:\\n.xml\n", false, &ignored);
     CHECK(list.size() == 3 && ignored == 1);
     CHECK(list[0].lang == L"fr" && list[1].name == L"b.example");
+    CHECK(!list[0].general && !list[1].general);
+    // own general news feeds: same format, own ids (the same address may be in both lists)
+    auto news = ParseCustomFeeds(L"A | https://a.example/feed | de\n", true);
+    CHECK(news.size() == 1 && news[0].general && news[0].lang == L"de");
+    CHECK(news[0].id != list[0].id);
 
     // notices
     std::map<std::wstring, std::wstring> n{ { L"gnn", L"asked" }, { L"positive.news", L"x" } };
@@ -125,14 +141,82 @@ int wmain()
     CHECK(IsWithdrawn(byId(L"gnn"), n));
     CHECK(IsWithdrawn(byId(L"positive-news"), n));
     CHECK(!IsWithdrawn(byId(L"squirrel-de"), n));
-    // built-in feed list: unique ids, valid addresses, a language for every feed
-    std::set<std::wstring> ids;
+    // built-in feed list: unique ids, valid addresses, a language for every feed, both types for every language
+    std::set<std::wstring> ids, goodLangs, generalLangs;
+    int general = 0;
     for (const auto& f : BuiltInFeeds()) {
         CHECK(ids.insert(f.id).second);
         CHECK(IsWebUrl(f.url));
         CHECK(f.lang.size() == 2);
+        (f.general ? generalLangs : goodLangs).insert(f.lang);
+        if (f.general) ++general;
     }
-    printf("built-in feeds: %d\n", (int)BuiltInFeeds().size());
+    CHECK(goodLangs == generalLangs);
+    printf("built-in feeds: %d good, %d general, %d languages\n", (int)BuiltInFeeds().size() - general, general,
+           (int)goodLangs.size());
+
+    // mix of good and general news
+    {
+        std::vector<NewsItem> items;
+        for (int i = 0; i < 40; ++i) {
+            NewsItem it;
+            it.general = i >= 20;
+            it.feedId = Format(L"feed%d", i % 4);   // feeds 0, 2 good ... (i % 4 with i < 20 and >= 20)
+            it.feedId += it.general ? L"g" : L"";
+            it.title = Format(L"news %d", i);
+            it.link = Format(L"https://x.example/%d", i);
+            it.published = UnixNow() - i * 60;
+            items.push_back(it);
+        }
+        auto mix = [&](int share, const std::vector<NewsItem>& src, bool* tagged = nullptr) {
+            Settings st;
+            st.goodShare = share;
+            NewsPicker p;
+            p.Rebuild(src, st);
+            int good = 0;
+            for (int i = 0; i < 20; ++i) {
+                NewsItem it;
+                if (!p.Next(it)) return -1;
+                if (!it.general) ++good;
+                if (tagged) *tagged = it.showType;
+            }
+            return good;
+        };
+        bool tagged = false;
+        CHECK(mix(75, items, &tagged) == 15 && tagged);
+        // separate word filters: "news 2" hides good news 2 and 20-29 only in its own list
+        {
+            Settings st;
+            st.goodShare = 50;
+            st.blockedWords = L"news 3";       // good: 3   (good news are 0-19)
+            st.blockedNewsWords = L"news 2";   // general: 20-29
+            NewsPicker p;
+            p.Rebuild(items, st);
+            CHECK(p.Count() == 40 - 1 - 10);
+            for (int i = 0; i < 29; ++i) {
+                NewsItem it;
+                p.Next(it);
+                CHECK(it.title != L"news 3" && (it.title.compare(0, 6, L"news 2") != 0 || !it.general));
+            }
+        }
+        CHECK(mix(50, items) == 10);
+        CHECK(mix(25, items) == 5);
+        CHECK(mix(100, items, &tagged) == 20 && !tagged);
+        CHECK(mix(0, items) == 0);
+        std::vector<NewsItem> onlyGood(items.begin(), items.begin() + 20);
+        CHECK(mix(50, onlyGood, &tagged) == 20 && !tagged);   // no general news: good news only, no type tag
+        std::vector<NewsItem> onlyGeneral(items.begin() + 20, items.end());
+        CHECK(mix(75, onlyGeneral) == 0);
+        // the sequence starts with good news: G N G N ... at 50 %
+        Settings st;
+        st.goodShare = 50;
+        NewsPicker p;
+        p.Rebuild(items, st);
+        NewsItem a, b;
+        p.Next(a);
+        p.Next(b);
+        CHECK(!a.general && b.general);
+    }
 
     std::string data;
     ReadBinaryFile(DataPath("wordpress.xml"), data, 1 << 20);

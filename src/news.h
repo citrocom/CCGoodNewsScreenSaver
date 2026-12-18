@@ -53,19 +53,26 @@ private:
     static DWORD WINAPI ThreadStart(LPVOID self);
 };
 
+// Good and general news are kept in two lists; Next() takes them in the ratio of Settings::goodShare (75 % ->
+// good, general, good, good, good, general, ...). If one list is empty, the other one is used.
 class NewsPicker {
 public:
     void Rebuild(const std::vector<NewsItem>& all, const Settings& settings);
     bool Next(NewsItem& out);
-    int Count() const { return static_cast<int>(order_.size()); }
+    int Count() const { return static_cast<int>(order_[0].size() + order_[1].size()); }
     int Sources() const { return sources_; }
+    bool Mixed() const { return !order_[0].empty() && !order_[1].empty(); }   // both types are on screen
 
 private:
-    std::vector<NewsItem> order_;
+    bool NextFrom(int list, NewsItem& out);
+
+    std::vector<NewsItem> order_[2];   // [0] good news, [1] general news
     std::set<std::wstring> shown_;
     std::wstring last_;
     std::map<std::wstring, double> feedRank_;   // random but stable order of the feeds for this run
     int sources_ = 0;
+    int share_ = 100;    // percent of good news
+    int credit_ = -1;    // ratio counter (-1 = not started)
 };
 
 // True if the item contains one of the blocked words (one per line, case-insensitive).

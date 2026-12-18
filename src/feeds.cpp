@@ -220,8 +220,8 @@ void RemoveBoilerplate(std::wstring& s)
 
 const std::vector<FeedSource>& BuiltInFeeds()
 {
-    // Curated, solutions-oriented or "good news" sites with a public RSS feed. Only headline, teaser and link of
-    // each item are shown; see README.md ("News sources and rights").
+    // Good news: curated, solutions-oriented or "good news" sites with a public RSS feed. Only headline, teaser and
+    // link of each item are shown; see README.md ("News sources and rights").
     static const std::vector<FeedSource> feeds = {
         // German
         { L"squirrel-de", L"Squirrel News (Deutsch)", L"https://squirrel-news.net/de/feed/", L"de", true },
@@ -259,12 +259,62 @@ const std::vector<FeedSource>& BuiltInFeeds()
         { L"romaniapozitiva", L"Rom\u00e2nia Pozitiv\u0103", L"https://www.romaniapozitiva.ro/feed/", L"ro", true },
         // Czech
         { L"pozitivni-zpravy", L"Pozitivn\u00ed zpr\u00e1vy", L"https://www.pozitivni-zpravy.cz/feed/", L"cs", true },
+
+        // General news (second list in the settings). Public broadcasters and news agencies first; only headline,
+        // teaser and link of each item are shown.
+        // German
+        { L"tagesschau", L"tagesschau", L"https://www.tagesschau.de/index~rss2.xml", L"de", true, true },
+        { L"zdfheute", L"ZDFheute", L"https://www.zdfheute.de/rss/zdf/nachrichten", L"de", true, true },
+        { L"deutschlandfunk", L"Deutschlandfunk", L"https://www.deutschlandfunk.de/nachrichten-100.rss", L"de", true, true },
+        { L"orf", L"ORF.at", L"https://rss.orf.at/news.xml", L"de", true, true },
+        { L"srf", L"SRF News", L"https://www.srf.ch/news/bnf/rss/1646", L"de", true, true },
+        // English
+        { L"bbc", L"BBC News", L"https://feeds.bbci.co.uk/news/rss.xml", L"en", true, true },
+        { L"dw-en", L"DW English", L"https://rss.dw.com/rdf/rss-en-all", L"en", true, true },
+        { L"npr", L"NPR News", L"https://feeds.npr.org/1001/rss.xml", L"en", true, true },
+        { L"rte", L"RT\u00c9 News", L"https://www.rte.ie/feeds/rss/?index=/news/", L"en", true, true },
+        { L"aljazeera", L"Al Jazeera English", L"https://www.aljazeera.com/xml/rss/all.xml", L"en", true, true },
+        // French
+        { L"franceinfo", L"franceinfo", L"https://www.francetvinfo.fr/titres.rss", L"fr", true, true },
+        { L"rfi", L"RFI", L"https://www.rfi.fr/fr/rss", L"fr", true, true },
+        { L"france24-fr", L"France 24", L"https://www.france24.com/fr/rss", L"fr", true, true },
+        { L"rtbf", L"RTBF Info", L"https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml", L"fr", true, true },
+        // Spanish
+        { L"rtve", L"RTVE Noticias", L"https://api2.rtve.es/rss/temas_noticias.xml", L"es", true, true },
+        { L"dw-es", L"DW Espa\u00f1ol", L"https://rss.dw.com/rdf/rss-sp-all", L"es", true, true },
+        { L"france24-es", L"France 24 Espa\u00f1ol", L"https://www.france24.com/es/rss", L"es", true, true },
+        { L"europapress", L"Europa Press", L"https://www.europapress.es/rss/rss.aspx", L"es", true, true },
+        // Italian
+        { L"ansa", L"ANSA", L"https://www.ansa.it/sito/ansait_rss.xml", L"it", true, true },
+        { L"rainews", L"RaiNews", L"https://www.rainews.it/rss/tutti", L"it", true, true },
+        { L"skytg24", L"Sky TG24", L"https://tg24.sky.it/rss/tg24.xml", L"it", true, true },
+        // Portuguese
+        { L"rtp", L"RTP Not\u00edcias", L"https://www.rtp.pt/noticias/rss", L"pt", true, true },
+        { L"agenciabrasil", L"Ag\u00eancia Brasil", L"https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", L"pt", true, true },
+        { L"dw-br", L"DW Brasil", L"https://rss.dw.com/rdf/rss-br-all", L"pt", true, true },
+        { L"g1", L"g1", L"https://g1.globo.com/rss/g1/", L"pt", true, true },
+        // Dutch
+        { L"nos", L"NOS", L"https://feeds.nos.nl/nosnieuwsalgemeen", L"nl", true, true },
+        { L"vrtnws", L"VRT NWS", L"https://www.vrt.be/vrtnws/nl.rss.articles.xml", L"nl", true, true },
+        { L"nu-algemeen", L"NU.nl", L"https://www.nu.nl/rss/Algemeen", L"nl", true, true },
+        // Polish
+        { L"tvn24", L"TVN24", L"https://tvn24.pl/najnowsze.xml", L"pl", true, true },
+        { L"rmf24", L"RMF24", L"https://www.rmf24.pl/feed", L"pl", true, true },
+        { L"dw-pl", L"DW Polski", L"https://rss.dw.com/rdf/rss-pol-all", L"pl", true, true },
+        // Romanian
+        { L"digi24", L"Digi24", L"https://www.digi24.ro/rss", L"ro", true, true },
+        { L"rra", L"Radio Rom\u00e2nia Actualit\u0103\u021bi", L"https://www.romania-actualitati.ro/rss", L"ro", true, true },
+        { L"g4media", L"G4Media", L"https://www.g4media.ro/feed", L"ro", true, true },
+        // Czech
+        { L"ct24", L"\u010cT24", L"https://ct24.ceskatelevize.cz/rss/hlavni-zpravy", L"cs", true, true },
+        { L"irozhlas", L"iROZHLAS", L"https://www.irozhlas.cz/rss/irozhlas", L"cs", true, true },
+        { L"ctk", L"\u010cTK (\u010cesk\u00e9 noviny)", L"https://www.ceskenoviny.cz/sluzby/rss/zpravy.php", L"cs", true, true },
     };
     return feeds;
 }
 
 const wchar_t* const kDefaultCustomFeeds =
-    L"# CCGoodNewsScreenSaver - custom news feeds\r\n"
+    L"# CCGoodNewsScreenSaver - own good news feeds\r\n"
     L"#\r\n"
     L"# One feed per line:\r\n"
     L"#   Name | URL\r\n"
@@ -277,7 +327,20 @@ const wchar_t* const kDefaultCustomFeeds =
     L"# Example (remove the # to activate):\r\n"
     L"# My favorite blog | https://example.org/feed/ | en\r\n";
 
-std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, int* ignored)
+const wchar_t* const kDefaultCustomNewsFeeds =
+    L"# CCGoodNewsScreenSaver - own general news feeds\r\n"
+    L"#\r\n"
+    L"# One feed per line:\r\n"
+    L"#   Name | URL\r\n"
+    L"#   Name | URL | language (e.g. de or en)\r\n"
+    L"#\r\n"
+    L"# The URL must point to an RSS or Atom feed (http or https). A local file or a file on a network share\r\n"
+    L"# also works. Lines starting with # are comments.\r\n"
+    L"#\r\n"
+    L"# Example (remove the # to activate):\r\n"
+    L"# Local newspaper | https://example.org/news/rss | de\r\n";
+
+std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, bool general, int* ignored)
 {
     std::vector<FeedSource> list;
     std::set<std::wstring> ids;
@@ -294,6 +357,7 @@ std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, int* ignored)
         }
         FeedSource f;
         f.builtIn = false;
+        f.general = general;
         if (parts.size() == 1) {
             f.url = parts[0];
         } else {
@@ -305,7 +369,8 @@ std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, int* ignored)
             ++bad;
             continue;
         }
-        f.id = Format(L"custom-%08x", Fnv1a(ToLower(f.url)));
+        // The same address may be in both lists - the ids differ.
+        f.id = Format(general ? L"customnews-%08x" : L"custom-%08x", Fnv1a(ToLower(f.url)));
         if (!ids.insert(f.id).second) continue;   // the same URL twice
         if (f.name.empty()) f.name = IsWebUrl(f.url) ? UrlHost(f.url) : f.url;
         list.push_back(f);
@@ -460,14 +525,30 @@ long long ParseFeedDate(const std::wstring& in)
             se = 0;
             swscanf_s(s.c_str(), L"%*d %*ls %*d %*d:%*d %15ls", zone, static_cast<unsigned>(_countof(zone)));
         }
-        static const wchar_t* const kMonths[][2] = {
-            { L"jan", L"jan" }, { L"feb", L"feb" }, { L"mar", L"m\u00e4r" }, { L"apr", L"apr" },
-            { L"may", L"mai" }, { L"jun", L"jun" }, { L"jul", L"jul" },       { L"aug", L"aug" },
-            { L"sep", L"sep" }, { L"oct", L"okt" }, { L"nov", L"nov" },       { L"dec", L"dez" },
+        // Month names: English (RFC 822) and the abbreviations some feeds use in their own language
+        // (de, fr, es, it, pt, nl, pl, ro). "juin"/"juil" need four letters.
+        static const wchar_t* const kMonths[12] = {
+            L"jan|gen|ene|sty|ian",           L"feb|f\u00e9v|fev|lut",           L"mar|m\u00e4r|mrz|maa",
+            L"apr|avr|abr|kwi",               L"may|mai|mag|mei|maj",            L"jun|juin|giu|iun|cze",
+            L"jul|juil|lug|iul|lip",          L"aug|ao\u00fb|aou|ago|sie",       L"sep|set|wrz",
+            L"oct|okt|ott|out|pa\u017a",      L"nov|noi|lis",                    L"dec|dez|d\u00e9c|dic|gru",
         };
-        std::wstring m3 = ToLower(std::wstring(mon).substr(0, 3));
-        for (int i = 0; i < 12; ++i)
-            if (m3 == kMonths[i][0] || m3 == kMonths[i][1] || (i == 2 && m3 == L"mrz")) mo = i + 1;
+        std::wstring m = ToLower(mon);
+        while (!m.empty() && m.back() == L'.') m.pop_back();
+        size_t best = 0;
+        for (int i = 0; i < 12; ++i) {
+            std::wstring names = kMonths[i];
+            for (size_t pos = 0; pos <= names.size();) {
+                size_t bar = names.find(L'|', pos);
+                if (bar == std::wstring::npos) bar = names.size();
+                std::wstring name = names.substr(pos, bar - pos);
+                pos = bar + 1;
+                if (name.size() <= best || m.compare(0, name.size(), name) != 0) continue;
+                best = name.size();   // longest match wins ("juil" before "jul...")
+                mo = i + 1;
+            }
+        }
+        if (m.size() >= 3 && m.compare(0, 3, L"jui") == 0 && best < 4) mo = 0;   // "jui" alone is ambiguous
         if (!mo) return 0;
         if (y < 100) y += 2000;
         std::wstring z = zone;
