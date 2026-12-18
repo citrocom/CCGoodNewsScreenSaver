@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cwctype>
+#include <map>
 #include <set>
 
 #ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
@@ -1114,6 +1115,102 @@ FetchResult RefreshFeed(const FeedSource& feed, long long refreshSeconds, bool f
     meta.url = feed.url;
     SaveMeta(feed, meta);
     return result;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// News archive: <cache>\<feed>.items, UTF-8, one item per line:
+//   firstSeen <TAB> published <TAB> link <TAB> title <TAB> teaser
+
+const size_t kMaxArchivePerFeed = 300;
+
+namespace {
+
+std::wstring ArchiveField(const std::wstring& s)
+{
+    std::wstring r = s;
+    for (auto& c : r)
+        if (c == L'\t' || c == L'\r' || c == L'\n') c = L' ';
+    return r;
+}
+
+std::vector<NewsItem> LoadArchive(const FeedSource& feed)
+{
+    std::vector<NewsItem> list;
+    std::string data;
+    if (!ReadBinaryFile(CacheBase(feed) + L".items", data, 16 * 1024 * 1024)) return list;
+    for (const auto& line : SplitLines(Utf8ToWide(data.data(), data.size()))) {
+        // SplitLines trims the line, so an empty teaser also loses its tab.
+        std::vector<std::wstring> f;
+        for (size_t pos = 0;;) {
+            size_t tab = f.size() < 4 ? line.find(L'\t', pos) : std::wstring::npos;
+            f.push_back(line.substr(pos, tab == std::wstring::npos ? std::wstring::npos : tab - pos));
+            if (tab == std::wstring::npos) break;
+            pos = tab + 1;
+        }
+        if (f.size() < 4) continue;
+        NewsItem it;
+        it.firstSeen = _wtoi64(f[0].c_str());
+        it.published = _wtoi64(f[1].c_str());
+        it.link = f[2];
+        it.title = f[3];
+        if (f.size() > 4) it.teaser = f[4];
+        if (it.title.empty() || !IsWebUrl(it.link)) continue;
+        list.push_back(it);
+    }
+    return list;
+}
+
+}  // namespace
+
+void UpdateArchive(const FeedSource& feed, std::vector<NewsItem>& items, int maxAgeDays)
+{
+    long long now = UnixNow();
+    long long cutoff = now - std::max(1, maxAgeDays) * 86400LL;
+    std::vector<NewsItem> merged;
+    std::map<std::wstring, size_t> index;
+    // Current items first: their texts and dates are the most recent ones.
+    for (auto it : items) {
+        if (index.count(it.Key())) continue;
+        index[it.Key()] = merged.size();
+        merged.push_back(it);
+    }
+    bool changed = false;
+    std::vector<NewsItem> archive = LoadArchive(feed);
+    for (const auto& old : archive) {
+        auto found = index.find(old.Key());
+        if (found != index.end()) {
+            merged[found->second].firstSeen = old.firstSeen;   // keep the time it was seen first
+            continue;
+        }
+        NewsItem it = old;
+        it.source = items.empty() ? feed.name : items.front().source;
+        it.feedId = feed.id;
+        it.general = feed.general;
+        index[it.Key()] = merged.size();
+        merged.push_back(it);
+    }
+    for (auto& it : merged)
+        if (!it.firstSeen) {
+            it.firstSeen = now;
+            changed = true;
+        }
+    // Drop news that are too old, keep the newest ones.
+    size_t before = merged.size();
+    merged.erase(std::remove_if(merged.begin(), merged.end(),
+                                [&](const NewsItem& it) { return it.Age() < cutoff; }),
+                 merged.end());
+    std::stable_sort(merged.begin(), merged.end(),
+                     [](const NewsItem& a, const NewsItem& b) { return a.Age() > b.Age(); });
+    if (merged.size() > kMaxArchivePerFeed) merged.resize(kMaxArchivePerFeed);
+    changed = changed || merged.size() != before || merged.size() != archive.size();
+    if (changed) {
+        std::wstring text;
+        for (const auto& it : merged)
+            text += Format(L"%lld\t%lld\t", it.firstSeen, it.published) + ArchiveField(it.link) + L"\t" +
+                    ArchiveField(it.title) + L"\t" + ArchiveField(it.teaser) + L"\n";
+        WriteBinaryFile(CacheBase(feed) + L".items", WideToUtf8(text));
+    }
+    items.swap(merged);
 }
 
 void ClearFeedCache()

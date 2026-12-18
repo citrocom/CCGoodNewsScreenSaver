@@ -53,8 +53,9 @@ private:
     static DWORD WINAPI ThreadStart(LPVOID self);
 };
 
-// Good and general news are kept in two lists; Next() takes them in the ratio of Settings::goodShare (75 % ->
-// good, general, good, good, good, general, ...). If one list is empty, the other one is used.
+// Good and general news are kept in two pools; Next() takes them in the ratio of Settings::goodShare (75 % ->
+// good, general, good, good, good, general, ...) and draws a random, not yet shown item from the pool. If one pool
+// is empty, the other one is used.
 class NewsPicker {
 public:
     void Rebuild(const std::vector<NewsItem>& all, const Settings& settings);
@@ -68,8 +69,7 @@ private:
 
     std::vector<NewsItem> order_[2];   // [0] good news, [1] general news
     std::set<std::wstring> shown_;
-    std::wstring last_;
-    std::map<std::wstring, double> feedRank_;   // random but stable order of the feeds for this run
+    std::wstring last_, lastFeed_;
     int sources_ = 0;
     int share_ = 100;    // percent of good news
     int credit_ = -1;    // ratio counter (-1 = not started)

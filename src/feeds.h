@@ -34,10 +34,12 @@ struct NewsItem {
     std::wstring source;    // name of the feed
     std::wstring feedId;
     long long published = 0;   // Unix time, 0 = unknown
+    long long firstSeen = 0;   // when the screen saver saw the item for the first time (news archive)
     bool general = false;      // from a general news feed (not a good news feed)
     bool showType = false;     // show "Good news" / "News" on screen (set by NewsPicker if both types are mixed)
 
     std::wstring Key() const { return link.empty() ? title : link; }
+    long long Age() const { return published ? published : firstSeen; }   // time used for the maximum age
 };
 
 struct ParsedFeed {
@@ -118,6 +120,12 @@ struct FetchResult {
 
 // Loads the cached copy of a feed. Returns false if there is none.
 bool LoadCachedFeed(const FeedSource& feed, ParsedFeed& out);
+
+// News archive of a feed: keeps every item the feed delivered (also after it disappeared from the feed) until it is
+// older than maxAgeDays, at most kMaxArchivePerFeed items. Merges the current items into the archive and returns the
+// complete archive in items (newest first).
+extern const size_t kMaxArchivePerFeed;
+void UpdateArchive(const FeedSource& feed, std::vector<NewsItem>& items, int maxAgeDays);
 
 // Downloads the feed if it is due (see NextAttemptTime; force = always ask the server). A conditional request is
 // used, so an unchanged feed costs almost nothing. The result is recorded in the feed's health record.

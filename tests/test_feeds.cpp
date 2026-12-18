@@ -141,6 +141,43 @@ int wmain()
     CHECK(IsWithdrawn(byId(L"gnn"), n));
     CHECK(IsWithdrawn(byId(L"positive-news"), n));
     CHECK(!IsWithdrawn(byId(L"squirrel-de"), n));
+    // news archive: keeps news that left the feed, drops news older than the maximum age
+    {
+        FeedSource f;
+        f.id = L"selftest-archive";
+        f.name = L"Archive test";
+        std::wstring file = CacheDir() + L"\\selftest-archive.items";
+        DeleteFileW(file.c_str());
+        auto make = [&](const wchar_t* t, long long ageDays, const wchar_t* teaser) {
+            NewsItem it;
+            it.title = t;
+            it.teaser = teaser;
+            it.link = std::wstring(L"https://archive.example/") + t;
+            it.published = ageDays < 0 ? 0 : UnixNow() - ageDays * 86400LL;
+            it.source = L"Archive test";
+            it.feedId = f.id;
+            return it;
+        };
+        std::vector<NewsItem> items = { make(L"A", 1, L"teaser\twith tab"), make(L"B", 2, L""), make(L"Old", 30, L"x") };
+        UpdateArchive(f, items, 7);
+        CHECK(items.size() == 2);                   // "Old" is older than 7 days
+        long long firstA = items[0].firstSeen;
+        CHECK(firstA > 0);
+        items = { make(L"C", 0, L"new"), make(L"U", -1, L"undated") };
+        UpdateArchive(f, items, 7);
+        CHECK(items.size() == 4);                   // A and B are kept from the archive
+        std::set<std::wstring> titles;
+        for (const auto& it : items) {
+            titles.insert(it.title);
+            if (it.title == L"A") CHECK(it.firstSeen == firstA && it.teaser == L"teaser with tab");
+            if (it.title == L"B") CHECK(it.teaser.empty() && it.source == L"Archive test");
+            if (it.title == L"U") CHECK(it.firstSeen > 0 && it.Age() == it.firstSeen);
+        }
+        CHECK(titles.count(L"A") && titles.count(L"B") && titles.count(L"C") && titles.count(L"U"));
+        CHECK(items[0].title == L"C" || items[0].title == L"U");   // newest first
+        DeleteFileW(file.c_str());
+    }
+
     // built-in feed list: unique ids, valid addresses, a language for every feed, both types for every language
     std::set<std::wstring> ids, goodLangs, generalLangs;
     int general = 0;
@@ -207,6 +244,32 @@ int wmain()
         CHECK(mix(50, onlyGood, &tagged) == 20 && !tagged);   // no general news: good news only, no type tag
         std::vector<NewsItem> onlyGeneral(items.begin() + 20, items.end());
         CHECK(mix(75, onlyGeneral) == 0);
+        // random order without repeats: 20 good news -> 20 different ones, not newest first; then the next round
+        {
+            Settings st;
+            st.goodShare = 100;
+            NewsPicker p;
+            p.Rebuild(onlyGood, st);
+            std::set<std::wstring> seen;
+            bool sorted = true;
+            long long prev = 0;
+            for (int i = 0; i < 20; ++i) {
+                NewsItem it;
+                p.Next(it);
+                seen.insert(it.title);
+                if (i && it.published > prev) sorted = false;
+                prev = it.published;
+            }
+            CHECK(seen.size() == 20);
+            CHECK(!sorted);
+            std::set<std::wstring> second;
+            for (int i = 0; i < 20; ++i) {
+                NewsItem it;
+                p.Next(it);
+                second.insert(it.title);
+            }
+            CHECK(second.size() == 20);
+        }
         // the sequence starts with good news: G N G N ... at 50 %
         Settings st;
         st.goodShare = 50;

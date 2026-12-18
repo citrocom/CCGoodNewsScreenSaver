@@ -36,7 +36,10 @@ Settings on Windows 11 (the dialog follows the Windows display language):
 - Font, text size and display time adjustable
 - All monitors, primary monitor only or one specific monitor; optionally the same news on all monitors
 - The news card moves a little from item to item (no burn-in)
-- Works offline with the last downloaded news (cached for up to 7 days)
+- **News archive and random order**: every news item a source delivers is kept until it is older than the maximum
+  age (also after it left the feed); the news are shown in random order without repeats, mixed across all sources
+- Works offline with the archived news
+- Lets the monitor go into standby as set in the Windows power plan and pauses while the monitor is off
 - Settings dialog **and** screen texts in 10 languages (see [Languages](#languages)) with tooltips for every setting
 - Preview in the Windows screen saver settings, **Test** button in the settings dialog
 - Per-monitor DPI aware, x64 and x86 builds
@@ -290,7 +293,7 @@ language:
 | What | Where |
 |---|---|
 | Settings | `HKEY_CURRENT_USER\Software\CITRO Computer\CCGoodNewsScreenSaver` (the **Test** button uses the subkey `Test`) |
-| News cache and health records | `%LOCALAPPDATA%\CCGoodNewsScreenSaver\cache` |
+| News cache, news archive (`*.items`) and health records | `%LOCALAPPDATA%\CCGoodNewsScreenSaver\cache` |
 
 ## Command line
 

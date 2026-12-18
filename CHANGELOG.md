@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 - 2026-12-18
+
+- The monitor now goes into standby when the display timeout of the power plan expires: the screen saver
+  swallowed the Windows request to switch the monitor off (SC_MONITORPOWER), so the monitor stayed on forever
+- While the monitor is off, the screen saver pauses (no drawing) instead of rendering in the dark
+- News archive: every news item of a source is kept (also after it left the feed) until it is older than the maximum
+  age of news; at most 300 per source
+- News are now drawn at random from all news of a type (good / general) instead of "newest first" per source; every
+  item is shown once before the round starts over, the same source twice in a row is less likely, and an article
+  that appears in two sources is shown once
+
 ## 1.1.0 - 2026-12-18
 
 - General news in addition to good news: 37 built-in general news sources in all 10 languages (mostly public

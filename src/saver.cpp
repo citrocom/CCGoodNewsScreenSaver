@@ -29,6 +29,12 @@ POINT g_startCursor{};
 POINT g_lastCursor{};
 ULONGLONG g_startTick = 0;
 bool g_quit = false;
+bool g_displayOff = false;   // monitor switched off by the power plan: nothing is drawn until it is on again
+
+// Power setting notifications for the display state (defined here to avoid initguid/libuuid differences).
+// GUID_CONSOLE_DISPLAY_STATE (Windows 8 and later), GUID_MONITOR_POWER_ON (Windows 7).
+const GUID kGuidConsoleDisplayState = { 0x6fe69556, 0x704a, 0x47a0, { 0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47 } };
+const GUID kGuidMonitorPowerOn = { 0x02731015, 0x4510, 0x4526, { 0x99, 0xe6, 0xe5, 0xa1, 0x7e, 0xbd, 0x1a, 0xea } };
 
 void Quit()
 {
@@ -192,8 +198,19 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if (!wp) RequestQuit();
         return 0;
     case WM_SYSCOMMAND:
-        if ((wp & 0xFFF0) == SC_SCREENSAVE || (wp & 0xFFF0) == SC_MONITORPOWER) return 0;
+        // No second screen saver. SC_MONITORPOWER must reach DefWindowProc: Windows sends it when the display
+        // timeout of the power plan has expired - swallowing it keeps the monitor on forever.
+        if ((wp & 0xFFF0) == SC_SCREENSAVE) return 0;
         break;
+    case WM_POWERBROADCAST:
+        if (wp == PBT_POWERSETTINGCHANGE) {
+            const auto* ps = reinterpret_cast<const POWERBROADCAST_SETTING*>(lp);
+            if (ps && ps->DataLength >= sizeof(DWORD) &&
+                (IsEqualGUID(ps->PowerSetting, kGuidConsoleDisplayState) ||
+                 IsEqualGUID(ps->PowerSetting, kGuidMonitorPowerOn)))
+                g_displayOff = *reinterpret_cast<const DWORD*>(ps->Data) == 0;   // 0 = off, 1 = on, 2 = dimmed
+        }
+        return TRUE;
     case WM_SIZE:
         if (NewsView* v = FindView(hwnd)) v->OnResize();
         return 0;
@@ -331,6 +348,16 @@ int RunSaver(const SaverOptions& options)
         if (!g_views.empty()) SetForegroundWindow(g_views.front()->Hwnd());
     }
 
+    // Find out when the power plan switches the monitor off, to stop drawing meanwhile.
+    HPOWERNOTIFY powerNotify = nullptr;
+    g_displayOff = false;
+    if (!options.preview && !g_views.empty()) {
+        HWND h = g_views.front()->Hwnd();
+        powerNotify = RegisterPowerSettingNotification(h, &kGuidConsoleDisplayState, DEVICE_NOTIFY_WINDOW_HANDLE);
+        if (!powerNotify)
+            powerNotify = RegisterPowerSettingNotification(h, &kGuidMonitorPowerOn, DEVICE_NOTIFY_WINDOW_HANDLE);
+    }
+
     timeBeginPeriod(1);
     LARGE_INTEGER freq, start, now;
     QueryPerformanceFrequency(&freq);
@@ -348,6 +375,13 @@ int RunSaver(const SaverOptions& options)
             DispatchMessageW(&msg);
         }
         if (g_quit) break;
+        if (g_displayOff) {
+            // Monitor is off: no drawing, just wait for messages (input ends the screen saver as usual).
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 500, QS_ALLINPUT);
+            QueryPerformanceCounter(&now);
+            last = static_cast<double>(now.QuadPart - start.QuadPart) / freq.QuadPart;
+            continue;
+        }
         // New news from the background thread?
         if (ctx.store->Version() != ctx.pickerVersion) {
             ctx.pickerVersion = ctx.store->Version();
@@ -364,6 +398,7 @@ int RunSaver(const SaverOptions& options)
         if (spent < frame) Sleep(static_cast<DWORD>((frame - spent) * 1000.0));
     }
     timeEndPeriod(1);
+    if (powerNotify) UnregisterPowerSettingNotification(powerNotify);
 
     std::vector<HWND> windows;
     for (auto& v : g_views) windows.push_back(v->Hwnd());

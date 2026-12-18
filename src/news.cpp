@@ -79,6 +79,7 @@ void NewsStore::LoadFeed(const FeedSource& feed)
         use = IsFeedUsable(state) && LoadCachedFeed(feed, parsed);
     }
     for (auto& it : parsed.items) it.general = feed.general;
+    if (use) UpdateArchive(feed, parsed.items, settings_.maxAgeDays);   // also the news that left the feed
     std::lock_guard<std::mutex> lock(mutex_);
     if (use) {
         byFeed_[feed.id] = parsed.items;
@@ -163,58 +164,46 @@ void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& setti
     long long cutoff = UnixNow() - settings.maxAgeDays * 86400LL;
     share_ = settings.goodShare;
 
-    std::map<std::wstring, std::vector<const NewsItem*>> byFeed;
-    for (const auto& it : all) {
-        if (it.published != 0 && it.published < cutoff) continue;
-        if (it.general ? share_ >= 100 : share_ <= 0) continue;   // type switched off by the share
-        if (IsBlocked(it, blocked[it.general ? 1 : 0])) continue;
-        byFeed[it.feedId].push_back(&it);
-    }
-    std::vector<std::pair<double, std::wstring>> feeds;
-    for (auto& kv : byFeed) {
-        std::stable_sort(kv.second.begin(), kv.second.end(),
-                         [](const NewsItem* a, const NewsItem* b) { return a->published > b->published; });
-        auto r = feedRank_.find(kv.first);
-        if (r == feedRank_.end()) r = feedRank_.emplace(kv.first, Rand01()).first;
-        feeds.emplace_back(r->second, kv.first);
-    }
-    std::sort(feeds.begin(), feeds.end());
-    sources_ = static_cast<int>(feeds.size());
-
-    // Round robin over the feeds of each type, newest news of every feed first.
+    // All usable news of each type form one pool; Next() draws from it at random.
     order_[0].clear();
     order_[1].clear();
-    for (size_t round = 0;; ++round) {
-        bool any = false;
-        for (const auto& f : feeds) {
-            const auto& list = byFeed[f.second];
-            if (round < list.size()) {
-                order_[list[round]->general ? 1 : 0].push_back(*list[round]);
-                any = true;
-            }
-        }
-        if (!any) break;
+    std::set<std::wstring> feeds, keys;
+    for (const auto& it : all) {
+        if (it.Age() != 0 && it.Age() < cutoff) continue;
+        if (it.general ? share_ >= 100 : share_ <= 0) continue;   // type switched off by the share
+        if (IsBlocked(it, blocked[it.general ? 1 : 0])) continue;
+        if (!keys.insert(it.Key()).second) continue;                  // same article in two feeds
+        order_[it.general ? 1 : 0].push_back(it);
+        feeds.insert(it.feedId);
     }
+    sources_ = static_cast<int>(feeds.size());
 }
 
+// Draws a random item of one type that was not shown yet in this run; when all were shown, the type starts over.
+// The same source twice in a row is made less likely (one more draw), without favoring small sources.
 bool NewsPicker::NextFrom(int list, NewsItem& out)
 {
-    const auto& order = order_[list];
-    if (order.empty()) return false;
-    for (int pass = 0; pass < 2; ++pass) {
-        for (const auto& it : order) {
-            std::wstring key = it.Key();
-            if (shown_.count(key) || (key == last_ && order.size() > 1)) continue;
-            shown_.insert(key);
-            last_ = key;
-            out = it;
-            return true;
+    const auto& pool = order_[list];
+    if (pool.empty()) return false;
+    std::vector<size_t> candidates;
+    for (int pass = 0; pass < 2 && candidates.empty(); ++pass) {
+        if (pass == 1)
+            for (const auto& it : pool) shown_.erase(it.Key());   // everything shown: start this type over
+        for (size_t i = 0; i < pool.size(); ++i) {
+            std::wstring key = pool[i].Key();
+            if (shown_.count(key) || (key == last_ && pool.size() > 1)) continue;
+            candidates.push_back(i);
         }
-        // Everything of this type was shown: start this type over.
-        for (const auto& it : order) shown_.erase(it.Key());
     }
-    out = order.front();
+    if (candidates.empty()) candidates.push_back(0);
+    auto draw = [&]() { return candidates[std::min(candidates.size() - 1,
+                                                   static_cast<size_t>(Rand01() * candidates.size()))]; };
+    size_t pick = draw();
+    if (pool[pick].feedId == lastFeed_) pick = draw();
+    out = pool[pick];
+    shown_.insert(out.Key());
     last_ = out.Key();
+    lastFeed_ = out.feedId;
     return true;
 }
 
