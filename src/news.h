@@ -67,13 +67,17 @@ public:
 private:
     bool NextFrom(int list, NewsItem& out);
 
-    std::vector<NewsItem> order_[2];   // [0] good news, [1] general news
+    std::vector<NewsItem> order_[2];   // [0] positive news, [1] general news
     std::set<std::wstring> shown_;
     std::wstring last_, lastFeed_;
     int sources_ = 0;
-    int share_ = 100;    // percent of good news
+    int share_ = 100;    // percent of positive news
     int credit_ = -1;    // ratio counter (-1 = not started)
 };
 
 // True if the item contains one of the blocked words (one per line, case-insensitive).
+// True if the item has a real text besides the headline (at least kMinTextChars letters or digits that do not just
+// repeat the headline).
+const int kMinTextChars = 40;
+bool HasText(const NewsItem& item);
 bool IsBlocked(const NewsItem& item, const std::vector<std::wstring>& blockedLower);

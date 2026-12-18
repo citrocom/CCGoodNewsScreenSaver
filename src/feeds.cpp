@@ -221,7 +221,7 @@ void RemoveBoilerplate(std::wstring& s)
 
 const std::vector<FeedSource>& BuiltInFeeds()
 {
-    // Good news: curated, solutions-oriented or "good news" sites with a public RSS feed. Only headline, teaser and
+    // Positive news: curated, solutions-oriented or "good news" sites with a public RSS feed. Only headline, teaser and
     // link of each item are shown; see README.md ("News sources and rights").
     static const std::vector<FeedSource> feeds = {
         // German
@@ -238,7 +238,6 @@ const std::vector<FeedSource>& BuiltInFeeds()
         { L"optimist-daily", L"The Optimist Daily", L"https://www.optimistdaily.com/feed/", L"en", true },
         { L"fixthenews", L"Fix The News", L"https://fixthenews.com/feed", L"en", true },
         { L"dailygood", L"DailyGood", L"https://www.dailygood.org/feed", L"en", true },
-        { L"sunnyskyz", L"Sunny Skyz", L"https://www.sunnyskyz.com/rss_tebow.php", L"en", true },
         { L"betterindia", L"The Better India", L"https://thebetterindia.com/feed/", L"en", true },
         { L"upworthy", L"Upworthy", L"https://www.upworthy.com/feeds/feed.rss", L"en", true },
         // French
@@ -267,7 +266,7 @@ const std::vector<FeedSource>& BuiltInFeeds()
         { L"tagesschau", L"tagesschau", L"https://www.tagesschau.de/index~rss2.xml", L"de", true, true },
         { L"zdfheute", L"ZDFheute", L"https://www.zdfheute.de/rss/zdf/nachrichten", L"de", true, true },
         { L"deutschlandfunk", L"Deutschlandfunk", L"https://www.deutschlandfunk.de/nachrichten-100.rss", L"de", true, true },
-        { L"orf", L"ORF.at", L"https://rss.orf.at/news.xml", L"de", true, true },
+        { L"dw-de", L"DW Deutsch", L"https://rss.dw.com/rdf/rss-de-all", L"de", true, true },
         { L"srf", L"SRF News", L"https://www.srf.ch/news/bnf/rss/1646", L"de", true, true },
         // English
         { L"bbc", L"BBC News", L"https://feeds.bbci.co.uk/news/rss.xml", L"en", true, true },
@@ -300,7 +299,7 @@ const std::vector<FeedSource>& BuiltInFeeds()
         { L"nu-algemeen", L"NU.nl", L"https://www.nu.nl/rss/Algemeen", L"nl", true, true },
         // Polish
         { L"tvn24", L"TVN24", L"https://tvn24.pl/najnowsze.xml", L"pl", true, true },
-        { L"rmf24", L"RMF24", L"https://www.rmf24.pl/feed", L"pl", true, true },
+        { L"polsatnews", L"Polsat News", L"https://www.polsatnews.pl/rss/wszystkie.xml", L"pl", true, true },
         { L"dw-pl", L"DW Polski", L"https://rss.dw.com/rdf/rss-pol-all", L"pl", true, true },
         // Romanian
         { L"digi24", L"Digi24", L"https://www.digi24.ro/rss", L"ro", true, true },
@@ -310,12 +309,51 @@ const std::vector<FeedSource>& BuiltInFeeds()
         { L"ct24", L"\u010cT24", L"https://ct24.ceskatelevize.cz/rss/hlavni-zpravy", L"cs", true, true },
         { L"irozhlas", L"iROZHLAS", L"https://www.irozhlas.cz/rss/irozhlas", L"cs", true, true },
         { L"ctk", L"\u010cTK (\u010cesk\u00e9 noviny)", L"https://www.ceskenoviny.cz/sluzby/rss/zpravy.php", L"cs", true, true },
+
+        // Technology portals (general news, own group per language, switched off by default).
+        { L"heise", L"heise online", L"https://www.heise.de/rss/heise-atom.xml", L"de", true, true, true },
+        { L"golem", L"Golem.de", L"https://rss.golem.de/rss.php?feed=RSS2.0", L"de", true, true, true },
+        { L"computerbase", L"ComputerBase", L"https://www.computerbase.de/rss/news.xml", L"de", true, true, true },
+        { L"t3n", L"t3n", L"https://t3n.de/rss.xml", L"de", true, true, true },
+        { L"borncity", L"Borns IT- und Windows-Blog", L"https://borncity.com/blog/feed/", L"de", true, true, true },
+        { L"arstechnica", L"Ars Technica", L"https://feeds.arstechnica.com/arstechnica/index", L"en", true, true, true },
+        { L"theregister", L"The Register", L"https://www.theregister.com/headlines.atom", L"en", true, true, true },
+        { L"bleepingcomputer", L"BleepingComputer", L"https://www.bleepingcomputer.com/feed/", L"en", true, true, true },
+        { L"theverge", L"The Verge", L"https://www.theverge.com/rss/index.xml", L"en", true, true, true },
+        { L"techcrunch", L"TechCrunch", L"https://techcrunch.com/feed/", L"en", true, true, true },
+        { L"numerama", L"Numerama", L"https://www.numerama.com/feed/", L"fr", true, true, true },
+        { L"01net", L"01net", L"https://www.01net.com/feed/", L"fr", true, true, true },
+        { L"lemondeinformatique", L"Le Monde Informatique", L"https://www.lemondeinformatique.fr/rss.xml", L"fr", true, true, true },
+        { L"clubic", L"Clubic", L"https://www.clubic.com/feed/rss", L"fr", true, true, true },
+        { L"xataka", L"Xataka", L"https://www.xataka.com/feedburner.xml", L"es", true, true, true },
+        { L"genbeta", L"Genbeta", L"https://www.genbeta.com/feedburner.xml", L"es", true, true, true },
+        { L"muycomputer", L"MuyComputer", L"https://www.muycomputer.com/feed/", L"es", true, true, true },
+        { L"hdblog", L"HDblog", L"https://www.hdblog.it/feed/", L"it", true, true, true },
+        { L"tomshw", L"Tom's Hardware Italia", L"https://www.tomshw.it/feed", L"it", true, true, true },
+        { L"dday", L"DDay.it", L"https://www.dday.it/rss", L"it", true, true, true },
+        { L"olhardigital", L"Olhar Digital", L"https://olhardigital.com.br/feed/", L"pt", true, true, true },
+        { L"pplware", L"Pplware", L"https://pplware.sapo.pt/feed/", L"pt", true, true, true },
+        { L"canaltech", L"Canaltech", L"https://canaltech.com.br/rss/", L"pt", true, true, true },
+        { L"techzine", L"Techzine", L"https://www.techzine.nl/feed/", L"nl", true, true, true },
+        { L"securitynl", L"Security.NL", L"https://www.security.nl/rss/headlines.xml", L"nl", true, true, true },
+        { L"computable", L"Computable", L"https://www.computable.nl/feed/", L"nl", true, true, true },
+        { L"bright", L"Bright", L"https://www.bright.nl/feed/news.xml", L"nl", true, true, true },
+        { L"chip-pl", L"Chip.pl", L"https://www.chip.pl/feed", L"pl", true, true, true },
+        { L"antyweb", L"Antyweb", L"https://antyweb.pl/feed", L"pl", true, true, true },
+        { L"niebezpiecznik", L"Niebezpiecznik", L"https://feeds.feedburner.com/niebezpiecznik/", L"pl", true, true, true },
+        { L"gadget-ro", L"Gadget.ro", L"https://gadget.ro/feed/", L"ro", true, true, true },
+        { L"go4it", L"Go4IT", L"https://www.go4it.ro/feed/", L"ro", true, true, true },
+        { L"startup-ro", L"Start-up.ro", L"https://start-up.ro/feed/", L"ro", true, true, true },
+        { L"zive", L"\u017div\u011b.cz", L"https://www.zive.cz/rss/sc-47/", L"cs", true, true, true },
+        { L"lupa", L"Lupa.cz", L"https://www.lupa.cz/rss/clanky/", L"cs", true, true, true },
+        { L"rootcz", L"Root.cz", L"https://www.root.cz/rss/clanky/", L"cs", true, true, true },
+        { L"cnews", L"CNEWS.cz", L"https://www.cnews.cz/rss/clanky/", L"cs", true, true, true },
     };
     return feeds;
 }
 
 const wchar_t* const kDefaultCustomFeeds =
-    L"# CCGoodNewsScreenSaver - own good news feeds\r\n"
+    L"# CCGoodNewsScreenSaver - own positive news feeds\r\n"
     L"#\r\n"
     L"# One feed per line:\r\n"
     L"#   Name | URL\r\n"
@@ -663,7 +701,20 @@ std::string NormalizeEncoding(const std::string& data)
 
 bool ParseFeedXml(const std::string& rawData, ParsedFeed& out, std::wstring* error)
 {
-    std::string data = NormalizeEncoding(rawData);
+    // Some servers (often WordPress plugins) send blank lines before "<?xml"; XmlLite rejects that.
+    std::string trimmed;
+    const std::string* src = &rawData;
+    size_t bom = (rawData.size() >= 3 && (unsigned char)rawData[0] == 0xEF && (unsigned char)rawData[1] == 0xBB &&
+                  (unsigned char)rawData[2] == 0xBF) ? 3 : 0;
+    size_t first = bom;
+    while (first < rawData.size() && (rawData[first] == ' ' || rawData[first] == '\t' || rawData[first] == '\r' ||
+                                      rawData[first] == '\n'))
+        ++first;
+    if (first > bom && first < rawData.size() && rawData[first] == '<') {
+        trimmed = rawData.substr(0, bom) + rawData.substr(first);
+        src = &trimmed;
+    }
+    std::string data = NormalizeEncoding(*src);
     out = ParsedFeed();
     auto fail = [&](const wchar_t* why) {
         if (error) *error = why;

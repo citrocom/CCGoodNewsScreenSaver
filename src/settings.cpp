@@ -49,11 +49,12 @@ void Settings::EnableDefaultFeeds(bool general)
 {
     std::wstring lang = language.empty() ? SystemLanguageCode() : language;
     bool any = false;
+    // Technology portals are offered but not switched on by default.
     for (const auto& f : BuiltInFeeds())
-        if (f.lang == lang && f.general == general) any = true;
+        if (f.lang == lang && f.general == general && !f.tech) any = true;
     if (!any) lang = L"en";
     for (const auto& f : BuiltInFeeds())
-        if (f.lang == lang && f.general == general) SetFeedEnabled(f.id, true);
+        if (f.lang == lang && f.general == general && !f.tech) SetFeedEnabled(f.id, true);
 }
 
 void Settings::InitDefaultFeeds()
@@ -153,6 +154,7 @@ void Settings::Load(bool test)
         textSize = Clamp<int>(static_cast<int>(ReadDword(key, L"TextSize", textSize)), 1, 10);
         displaySeconds = Clamp<int>(static_cast<int>(ReadDword(key, L"DisplaySeconds", displaySeconds)), 6, 60);
         showTeaser = ReadDword(key, L"ShowTeaser", showTeaser) != 0;
+        skipWithoutText = ReadDword(key, L"SkipWithoutText", skipWithoutText) != 0;
         showQr = ReadDword(key, L"ShowQrCode", showQr) != 0;
         animatedBackground = ReadDword(key, L"AnimatedBackground", animatedBackground) != 0;
         statusBar = ReadDword(key, L"StatusBar", statusBar) != 0;
@@ -189,6 +191,7 @@ void Settings::Save(bool test) const
     WriteDword(key, L"TextSize", textSize);
     WriteDword(key, L"DisplaySeconds", displaySeconds);
     WriteDword(key, L"ShowTeaser", showTeaser);
+    WriteDword(key, L"SkipWithoutText", skipWithoutText);
     WriteDword(key, L"ShowQrCode", showQr);
     WriteDword(key, L"AnimatedBackground", animatedBackground);
     WriteDword(key, L"StatusBar", statusBar);

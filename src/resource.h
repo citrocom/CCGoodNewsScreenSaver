@@ -4,11 +4,11 @@
 #pragma once
 
 #define VER_MAJOR 1
-#define VER_MINOR 2
+#define VER_MINOR 3
 #define VER_PATCH 0
 #define VER_BUILD 0
-#define VER_STRING "1.2.0"
-#define VER_STRING_W L"1.2.0"
+#define VER_STRING "1.3.0"
+#define VER_STRING_W L"1.3.0"
 
 #define IDI_APP                 100
 
@@ -53,6 +53,7 @@
 #define IDC_CUSTOM2             237
 #define IDC_BLOCKED2            238
 #define IDC_LBL_BLOCKED2        239
+#define IDC_SKIPNOTEXT          256
 #define IDC_GRP_APPEARANCE      240
 #define IDC_LBL_THEME           241
 #define IDC_LBL_FONT            242

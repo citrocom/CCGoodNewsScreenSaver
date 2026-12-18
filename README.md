@@ -1,8 +1,9 @@
 # CCGoodNewsScreenSaver
 
-A Windows screen saver that shows **current good news** - solutions-oriented, positive stories from
-hand-picked news sources, with headline, short teaser, source, date and a QR code that leads to the full
-article. If you like, it mixes in **general news** (news agencies, public broadcasters) at a ratio you choose.
+A Windows screen saver for news - a "good" one: it shows **current positive news** - solutions-oriented, positive
+stories from hand-picked news sources - with headline, short teaser, source, date and a QR code that leads to the
+full article. If you like, it mixes in **general news** (news agencies, public broadcasters, technology portals) at a
+ratio you choose.
 
 ![CCGoodNewsScreenSaver with buttons (interactive mode)](docs/screenshots/saver_sunrise_interactive.png)
 
@@ -19,18 +20,18 @@ Settings on Windows 11 (the dialog follows the Windows display language):
 
 ## Features
 
-- Current good news from curated RSS/Atom feeds - headline, teaser, source and date ("today", "yesterday", ...)
+- Current positive news from curated RSS/Atom feeds - headline, teaser, source and date ("today", "yesterday", ...)
 - **QR code** with the link to the article: scan it with your phone and read on
-- **26 good news sources and 37 general news sources in 10 languages**, in two separate lists grouped by language -
+- **25 positive news sources and 74 general news sources (37 of them technology portals) in 10 languages**, in two separate lists grouped by language -
   switch a whole language or single sources on and off
-- **Mix of good and general news** adjustable in steps of 5 % (default 75 % good news, 25 % general news; 100 %
-  shows only good news). When both are mixed, every item is marked "Good news" or "News"
-- **Own feeds** for both lists: add any RSS or Atom feed as good news or as general news (e.g. your company news on a
+- **Mix of positive and general news** adjustable in steps of 5 % (default 75 % positive news, 25 % general news; 100 %
+  shows only positive news). When both are mixed, every item is marked "Positive news" or "News"
+- **Own feeds** for both lists: add any RSS or Atom feed as positive news or as general news (e.g. your company news on a
   network share, your local newspaper) - they take part in the mix like the built-in sources
 - **Automatic health check** of every source: sources that do not work (any more) are skipped, see below
 - **Interactive mode** (optional): the screen saver stays open when the mouse is moved - click a headline to open
   the article in your browser
-- **Word filter**, separately for good news and general news; hide news older than 1-60 days
+- **Word filter**, separately for positive news and general news; hide news older than 1-60 days; skip news that are only a headline (optional)
 - Color themes: Sunrise, Ocean, Forest, Lavender, Night, Paper (light) and Random
 - Softly animated background, status bar with date and time (both optional)
 - Font, text size and display time adjustable
@@ -69,15 +70,16 @@ The release files are signed (Markus Debus).
 | Monitors | All monitors, primary monitor only, or one specific monitor; optionally the same news on all monitors |
 | Do not close when the mouse is moved | Interactive mode, see below |
 | Language | Language of the settings and the screen texts - automatic (Windows display language) or chosen manually |
-| Good news / General news | Two lists of sources grouped by language: check a language to switch all its sources. Every source shows its status |
+| Positive news / General news | Two lists of sources grouped by language: check a language to switch all its sources. Every source shows its status |
 | All / None | Switch all sources of the list on or off |
-| Own feeds... | Editor for your own feeds of the list (good news or general news), with import and export |
-| Good news : general news | Mix of both types in steps of 5 %: 75 % / 25 % shows three good news, then one general news item. At 100 % only good news are shown, at 0 % only general news; sources of a type that is not shown are not downloaded (default 75 %). Own feeds count as the type of their list |
+| Own feeds... | Editor for your own feeds of the list (positive news or general news), with import and export |
+| Ratio of positive to general news | Mix of both types in steps of 5 %: 75 % / 25 % shows three positive news, then one general news item. At 100 % only positive news are shown, at 0 % only general news; sources of a type that is not shown are not downloaded (default 75 %). Own feeds count as the type of their list |
 | Check now | Downloads all switched-on sources at once and shows whether they can be used |
 | Update every | How often the sources are checked for new news (30 minutes to 12 hours) |
 | Maximum age of news | Older news are hidden; a source without news in this period is skipped (1-60 days, default 7) |
+| Skip news without text | News that are only a headline, with no or very little text (fewer than 40 letters or digits besides the headline), are not shown (default: on). Switch it off for sources that deliver headlines only |
 | Use the online list of withdrawn feeds | See [Online notice list](#online-notice-list) |
-| Filter | Two lists, for good news and for general news: news whose headline or teaser contains one of these words or phrases are not shown |
+| Filter | Two lists, for positive news and for general news: news whose headline or teaser contains one of these words or phrases are not shown |
 
 **Defaults** resets everything except your own feeds and the language. **Test** starts the screen saver with the
 current, not yet saved settings.
@@ -99,12 +101,12 @@ the screen saver closes - the browser then opens behind the logon screen.
 
 ## News sources
 
-63 built-in sources in 10 languages, in two lists: **26 good news sources** and **37 general news sources**. All
-can be switched on and off; by default the sources of both lists in the Windows display language are on (English
-otherwise). Each one was checked for a working feed with current news when it was added; the
+99 built-in sources in 10 languages, in two lists: **25 positive news sources** and **74 general news sources**
+(37 news sources plus 37 technology portals). All can be switched on and off; by default the sources of both lists in
+the Windows display language are on (English otherwise) - except the technology portals, which are off at first. Each one was checked for a working feed with current news when it was added; the
 [health check](#health-check) takes care of sources that stop working later.
 
-### Good news
+### Positive news
 
 | Language | Source | Feed |
 |---|---|---|
@@ -120,7 +122,6 @@ otherwise). Each one was checked for a working feed with current news when it wa
 | English | The Optimist Daily | https://www.optimistdaily.com/feed/ |
 | English | Fix The News | https://fixthenews.com/feed |
 | English | DailyGood | https://www.dailygood.org/feed |
-| English | Sunny Skyz | https://www.sunnyskyz.com/rss_tebow.php |
 | English | The Better India | https://thebetterindia.com/feed/ |
 | English | Upworthy | https://www.upworthy.com/feeds/feed.rss |
 | French | Positivr | https://positivr.fr/feed/ |
@@ -137,7 +138,7 @@ otherwise). Each one was checked for a working feed with current news when it wa
 
 ### General news
 
-Mostly public broadcasters and news agencies. They are mixed in at the ratio set in the settings (default 75 % good
+Mostly public broadcasters and news agencies. They are mixed in at the ratio set in the settings (default 75 % positive
 news, 25 % general news); at 100 % they are neither shown nor downloaded.
 
 | Language | Source | Feed |
@@ -145,7 +146,7 @@ news, 25 % general news); at 100 % they are neither shown nor downloaded.
 | German | tagesschau | https://www.tagesschau.de/index~rss2.xml |
 | German | ZDFheute | https://www.zdfheute.de/rss/zdf/nachrichten |
 | German | Deutschlandfunk | https://www.deutschlandfunk.de/nachrichten-100.rss |
-| German | ORF.at | https://rss.orf.at/news.xml |
+| German | DW Deutsch | https://rss.dw.com/rdf/rss-de-all |
 | German | SRF News | https://www.srf.ch/news/bnf/rss/1646 |
 | English | BBC News | https://feeds.bbci.co.uk/news/rss.xml |
 | English | DW English | https://rss.dw.com/rdf/rss-en-all |
@@ -171,7 +172,7 @@ news, 25 % general news); at 100 % they are neither shown nor downloaded.
 | Dutch | VRT NWS | https://www.vrt.be/vrtnws/nl.rss.articles.xml |
 | Dutch | NU.nl | https://www.nu.nl/rss/Algemeen |
 | Polish | TVN24 | https://tvn24.pl/najnowsze.xml |
-| Polish | RMF24 | https://www.rmf24.pl/feed |
+| Polish | Polsat News | https://www.polsatnews.pl/rss/wszystkie.xml |
 | Polish | DW Polski | https://rss.dw.com/rdf/rss-pol-all |
 | Romanian | Digi24 | https://www.digi24.ro/rss |
 | Romanian | Radio România Actualități | https://www.romania-actualitati.ro/rss |
@@ -180,6 +181,51 @@ news, 25 % general news); at 100 % they are neither shown nor downloaded.
 | Czech | iROZHLAS | https://www.irozhlas.cz/rss/irozhlas |
 | Czech | ČTK (České noviny) | https://www.ceskenoviny.cz/sluzby/rss/zpravy.php |
 
+### Technology portals
+
+Part of the general news list, in a group of their own per language ("German - Technology" etc.) and switched off by
+default. Once switched on, they share the general news part of the mix with the other general news sources.
+
+| Language | Source | Feed |
+|---|---|---|
+| German | heise online | https://www.heise.de/rss/heise-atom.xml |
+| German | Golem.de | https://rss.golem.de/rss.php?feed=RSS2.0 |
+| German | ComputerBase | https://www.computerbase.de/rss/news.xml |
+| German | t3n | https://t3n.de/rss.xml |
+| German | Borns IT- und Windows-Blog | https://borncity.com/blog/feed/ |
+| English | Ars Technica | https://feeds.arstechnica.com/arstechnica/index |
+| English | The Register | https://www.theregister.com/headlines.atom |
+| English | BleepingComputer | https://www.bleepingcomputer.com/feed/ |
+| English | The Verge | https://www.theverge.com/rss/index.xml |
+| English | TechCrunch | https://techcrunch.com/feed/ |
+| French | Numerama | https://www.numerama.com/feed/ |
+| French | 01net | https://www.01net.com/feed/ |
+| French | Le Monde Informatique | https://www.lemondeinformatique.fr/rss.xml |
+| French | Clubic | https://www.clubic.com/feed/rss |
+| Spanish | Xataka | https://www.xataka.com/feedburner.xml |
+| Spanish | Genbeta | https://www.genbeta.com/feedburner.xml |
+| Spanish | MuyComputer | https://www.muycomputer.com/feed/ |
+| Italian | HDblog | https://www.hdblog.it/feed/ |
+| Italian | Tom's Hardware Italia | https://www.tomshw.it/feed |
+| Italian | DDay.it | https://www.dday.it/rss |
+| Portuguese | Olhar Digital | https://olhardigital.com.br/feed/ |
+| Portuguese | Pplware | https://pplware.sapo.pt/feed/ |
+| Portuguese | Canaltech | https://canaltech.com.br/rss/ |
+| Dutch | Techzine | https://www.techzine.nl/feed/ |
+| Dutch | Security.NL | https://www.security.nl/rss/headlines.xml |
+| Dutch | Computable | https://www.computable.nl/feed/ |
+| Dutch | Bright | https://www.bright.nl/feed/news.xml |
+| Polish | Chip.pl | https://www.chip.pl/feed |
+| Polish | Antyweb | https://antyweb.pl/feed |
+| Polish | Niebezpiecznik | https://feeds.feedburner.com/niebezpiecznik/ |
+| Romanian | Gadget.ro | https://gadget.ro/feed/ |
+| Romanian | Go4IT | https://www.go4it.ro/feed/ |
+| Romanian | Start-up.ro | https://start-up.ro/feed/ |
+| Czech | Živě.cz | https://www.zive.cz/rss/sc-47/ |
+| Czech | Lupa.cz | https://www.lupa.cz/rss/clanky/ |
+| Czech | Root.cz | https://www.root.cz/rss/clanky/ |
+| Czech | CNEWS.cz | https://www.cnews.cz/rss/clanky/ |
+
 Suggestions for more sources (especially in languages with only one or two sources) are welcome - please open an
 issue with the feed address.
 
@@ -187,7 +233,7 @@ CCGoodNewsScreenSaver is not affiliated with any of these publishers.
 
 ### Own feeds
 
-Both lists in the settings have their own **Own feeds...** button: one for your own **good news** feeds, one for
+Both lists in the settings have their own **Own feeds...** button: one for your own **positive news** feeds, one for
 your own **general news** feeds. Own feeds are mixed in at the set ratio like the built-in sources of their list
 (e.g. at 75 % / 25 % an own general news feed shares the 25 % with the built-in general news). One feed per line:
 
@@ -202,7 +248,7 @@ Name | Address | Language
   language it appears under "Other languages".
 - Lines starting with `#` are comments. New feeds are switched on automatically.
 
-Example for the good news list:
+Example for the positive news list:
 
 ```
 Company news | \\fileserver\intranet\news.xml | de

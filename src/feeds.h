@@ -16,13 +16,14 @@ struct FeedSource {
     std::wstring url;       // http(s) URL or a local file path (for own news and testing)
     std::wstring lang;      // "de", "en", ... ("" = unknown)
     bool builtIn = true;
-    bool general = false;   // false = good news, true = general news
+    bool general = false;   // false = positive news, true = general news
+    bool tech = false;      // technology portal (general news; own group per language, off by default)
 };
 
 const std::vector<FeedSource>& BuiltInFeeds();
 
 // Custom feeds: one feed per line, "Name | URL" or "Name | URL | language". Lines starting with # are comments.
-// There are two lists: own good news feeds and own general news feeds (general = true).
+// There are two lists: own positive news feeds and own general news feeds (general = true).
 std::vector<FeedSource> ParseCustomFeeds(const std::wstring& text, bool general, int* ignored = nullptr);
 extern const wchar_t* const kDefaultCustomFeeds;
 extern const wchar_t* const kDefaultCustomNewsFeeds;
@@ -35,8 +36,8 @@ struct NewsItem {
     std::wstring feedId;
     long long published = 0;   // Unix time, 0 = unknown
     long long firstSeen = 0;   // when the screen saver saw the item for the first time (news archive)
-    bool general = false;      // from a general news feed (not a good news feed)
-    bool showType = false;     // show "Good news" / "News" on screen (set by NewsPicker if both types are mixed)
+    bool general = false;      // from a general news feed (not a positive news feed)
+    bool showType = false;     // show "Positive news" / "News" on screen (set by NewsPicker if both types are mixed)
 
     std::wstring Key() const { return link.empty() ? title : link; }
     long long Age() const { return published ? published : firstSeen; }   // time used for the maximum age

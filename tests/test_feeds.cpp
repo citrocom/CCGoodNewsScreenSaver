@@ -4,6 +4,7 @@
 //
 // Self test for the feed module (console program, runs under Wine).
 #include <cstdio>
+#include <map>
 #include <set>
 #include "../src/feeds.h"
 #include "../src/news.h"
@@ -141,6 +142,44 @@ int wmain()
     CHECK(IsWithdrawn(byId(L"gnn"), n));
     CHECK(IsWithdrawn(byId(L"positive-news"), n));
     CHECK(!IsWithdrawn(byId(L"squirrel-de"), n));
+    // blank lines before the XML declaration (sent by some WordPress sites)
+    {
+        ParsedFeed pf;
+        CHECK(ParseFeedXml("\r\n  <?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>T</title>"
+                           "<item><title>A</title><link>https://a.example/</link></item></channel></rss>", pf));
+        CHECK(pf.items.size() == 1);
+        CHECK(ParseFeedXml("\xEF\xBB\xBF\n<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>T</title>"
+                           "<item><title>B</title><link>https://b.example/</link></item></channel></rss>", pf));
+        CHECK(pf.items.size() == 1);
+    }
+
+    // news without text: a headline alone, a very short teaser or a teaser that only repeats the headline
+    {
+        NewsItem it;
+        it.title = L"Big news today";
+        CHECK(!HasText(it));
+        it.teaser = L"Short.";
+        CHECK(!HasText(it));
+        it.teaser = L"Big news today";
+        CHECK(!HasText(it));
+        it.teaser = L"Big news today - read more...";
+        CHECK(!HasText(it));
+        it.teaser = L"A new solar farm in the north now supplies 20,000 homes with clean energy.";
+        CHECK(HasText(it));
+        std::vector<NewsItem> list(2, it);
+        list[0].link = L"https://t.example/1";
+        list[1].link = L"https://t.example/2";
+        list[1].teaser.clear();
+        Settings st;
+        st.goodShare = 100;
+        NewsPicker p;
+        p.Rebuild(list, st);
+        CHECK(p.Count() == 1);                     // skipped by default
+        st.skipWithoutText = false;
+        p.Rebuild(list, st);
+        CHECK(p.Count() == 2);                     // option switched off
+    }
+
     // news archive: keeps news that left the feed, drops news older than the maximum age
     {
         FeedSource f;
@@ -189,7 +228,31 @@ int wmain()
         if (f.general) ++general;
     }
     CHECK(goodLangs == generalLangs);
-    printf("built-in feeds: %d good, %d general, %d languages\n", (int)BuiltInFeeds().size() - general, general,
+    // technology portals: general news, at least three per language, not switched on by default
+    {
+        std::map<std::wstring, int> techPerLang;
+        int tech = 0;
+        for (const auto& f : BuiltInFeeds())
+            if (f.tech) {
+                CHECK(f.general);
+                ++techPerLang[f.lang];
+                ++tech;
+            }
+        for (const auto& l : goodLangs) CHECK(techPerLang[l] >= 3);
+        printf("technology portals: %d\n", tech);
+        Settings st;
+        st.language = L"de";
+        st.InitDefaultFeeds();
+        int on = 0;
+        for (const auto& f : BuiltInFeeds())
+            if (st.IsFeedEnabled(f.id)) {
+                CHECK(!f.tech);
+                CHECK(f.lang == L"de");
+                ++on;
+            }
+        CHECK(on > 5);
+    }
+    printf("built-in feeds: %d positive, %d general, %d languages\n", (int)BuiltInFeeds().size() - general, general,
            (int)goodLangs.size());
 
     // mix of good and general news
@@ -201,6 +264,7 @@ int wmain()
             it.feedId = Format(L"feed%d", i % 4);   // feeds 0, 2 good ... (i % 4 with i < 20 and >= 20)
             it.feedId += it.general ? L"g" : L"";
             it.title = Format(L"news %d", i);
+            it.teaser = L"A short text that is long enough to count as a real teaser of this news item.";
             it.link = Format(L"https://x.example/%d", i);
             it.published = UnixNow() - i * 60;
             items.push_back(it);

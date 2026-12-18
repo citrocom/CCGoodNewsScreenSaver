@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 - 2026-12-18
+
+- "Good news" is now called **"positive news"** everywhere in the program (all 10 languages); the name of the
+  screen saver stays CCGoodNewsScreenSaver. Settings: "Ratio of positive to general news"
+- 37 technology portals in 10 languages (e.g. heise online, Golem.de, ComputerBase, Ars Technica, The Register,
+  BleepingComputer, Le Monde Informatique, Xataka, Techzine, Security.NL, Root.cz) in the
+  general news list, in a group of their own per language and switched off by default
+- Feeds with blank lines before the XML declaration (e.g. some WordPress sites) are read correctly
+- New option "Skip news without text" (on by default): news that are only a headline, with no or very little text
+  (fewer than 40 letters/digits besides the headline), are not shown
+- Sources that deliver headlines only were replaced: ORF.at -> DW Deutsch, RMF24 -> Polsat News,
+  Spider's Web -> Chip.pl, Playtech.ro -> Gadget.ro; Sunny Skyz was removed
+
 ## 1.2.0 - 2026-12-18
 
 - The monitor now goes into standby when the display timeout of the power plan expires: the screen saver

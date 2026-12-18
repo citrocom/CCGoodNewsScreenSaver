@@ -43,7 +43,7 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "CITRO Computer"
-            VALUE "FileDescription", "CCGoodNewsScreenSaver - Screen saver with current good news and optional general news"
+            VALUE "FileDescription", "CCGoodNewsScreenSaver - Screen saver with current positive news and optional general news"
             VALUE "FileVersion", VER_STRING
             VALUE "InternalName", "CCGoodNewsScreenSaver"
             VALUE "LegalCopyright", "(c) 2026 Markus Debus, CITRO Computer"
@@ -91,7 +91,7 @@ BEGIN
     COMBOBOX        IDC_LANGUAGE, 92, 246, 141, 200, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "", IDC_LEGAL, 7, 268, 233, 68
 
-    GROUPBOX        "Good news", IDC_GRP_GOOD, 247, 4, 215, 180
+    GROUPBOX        "Positive news", IDC_GRP_GOOD, 247, 4, 215, 180
     CONTROL         "", IDC_FEEDS, WC_TREEVIEWA, TVS_SHOWSELALWAYS | TVS_DISABLEDRAGDROP | WS_BORDER | WS_TABSTOP, 254, 16, 201, 142
     PUSHBUTTON      "All", IDC_ALL, 254, 162, 34, 14
     PUSHBUTTON      "None", IDC_NONE, 291, 162, 34, 14
@@ -106,19 +106,20 @@ BEGIN
     RTEXT           "", IDC_NEWS_COUNT, 614, 165, 62, 8, SS_NOPREFIX
 
     GROUPBOX        "News sources", IDC_GRP_FEEDS, 247, 188, 436, 98
-    LTEXT           "Good : general news:", IDC_LBL_RATIO, 254, 202, 130, 8
-    CONTROL         "", IDC_RATIO, TRACKBAR_CLASSA, TBS_AUTOTICKS | WS_TABSTOP, 384, 199, 222, 15
+    LTEXT           "Ratio of positive to general news:", IDC_LBL_RATIO, 254, 202, 172, 8
+    CONTROL         "", IDC_RATIO, TRACKBAR_CLASSA, TBS_AUTOTICKS | WS_TABSTOP, 428, 199, 178, 15
     LTEXT           "75 % / 25 %", IDC_RATIO_VAL, 610, 202, 66, 8
     LTEXT           "Update every:", IDC_LBL_REFRESH, 254, 220, 110, 8
     COMBOBOX        IDC_REFRESH, 366, 218, 118, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     PUSHBUTTON      "Check now", IDC_CHECK, 600, 217, 76, 14
     LTEXT           "Maximum age of news:", IDC_LBL_MAXAGE, 254, 237, 110, 8
     COMBOBOX        IDC_MAXAGE, 366, 235, 118, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Skip news without text", IDC_SKIPNOTEXT, 490, 237, 186, 10
     AUTOCHECKBOX    "Use the online list of withdrawn feeds", IDC_NOTICES, 254, 252, 422, 10
     LTEXT           "", IDC_FEEDINFO, 254, 265, 422, 18, SS_NOPREFIX
 
     GROUPBOX        "Filter: hide news containing these words", IDC_GRP_FILTER, 247, 290, 436, 48
-    LTEXT           "Good news (one per line):", IDC_LBL_BLOCKED, 254, 301, 201, 8
+    LTEXT           "Positive news (one per line):", IDC_LBL_BLOCKED, 254, 301, 201, 8
     EDITTEXT        IDC_BLOCKED, 254, 311, 201, 23, ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP
     LTEXT           "General news (one per line):", IDC_LBL_BLOCKED2, 475, 301, 201, 8
     EDITTEXT        IDC_BLOCKED2, 475, 311, 201, 23, ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP

@@ -3,7 +3,7 @@
 // See LICENSE and NOTICE for details.
 //
 // Settings dialog (localized, with tooltips): appearance, monitors, interactive mode, two lists of news sources
-// (good news and general news, grouped by language; groups and single feeds can be switched on and off), the mix of
+// (positive news and general news, grouped by language; groups and single feeds can be switched on and off), the mix of
 // both types, custom feeds, feed check and filter.
 
 #include "config_dialog.h"
@@ -62,6 +62,7 @@ const TextItem kMainTexts[] = {
     { IDC_LBL_RATIO, L"lbl.ratio" },
     { IDC_CHECK, L"btn.check" },               { IDC_LBL_REFRESH, L"lbl.refresh" },
     { IDC_LBL_MAXAGE, L"lbl.maxage" },         { IDC_NOTICES, L"chk.notices" },
+    { IDC_SKIPNOTEXT, L"chk.skipnotext" },
     { IDC_GRP_FILTER, L"grp.filter" },         { IDC_LBL_BLOCKED, L"lbl.blocked" },
     { IDC_LBL_BLOCKED2, L"lbl.blocked_news" }, { IDC_CUSTOM2, L"btn.custom" },
     { IDC_ABOUT, L"btn.about" },               { IDC_DEFAULTS, L"btn.defaults" },
@@ -83,6 +84,7 @@ const TextItem kMainTips[] = {
     { IDC_CUSTOM, L"tip.custom" },       { IDC_CHECK, L"tip.check" },
     { IDC_REFRESH, L"tip.refresh" },     { IDC_MAXAGE, L"tip.maxage" },
     { IDC_NOTICES, L"tip.notices" },     { IDC_BLOCKED, L"tip.blocked" },
+    { IDC_SKIPNOTEXT, L"tip.skipnotext" },
     { IDC_BLOCKED2, L"tip.blocked_news" }, { IDC_CUSTOM2, L"tip.custom2" },
     { IDC_ABOUT, L"tip.about" },         { IDC_DEFAULTS, L"tip.defaults" },
     { IDC_TEST, L"tip.test" },
@@ -248,7 +250,7 @@ INT_PTR CALLBACK CustomProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 // ------------------------------------------------------------------------------------------------------------
-// Feed trees (good news / general news): language groups with their feeds
+// Feed trees (positive news / general news): language groups with their feeds
 
 bool IsGeneralTree(HWND tv)
 {
@@ -267,21 +269,38 @@ std::wstring LanguageName(const std::wstring& code)
     return name;
 }
 
-// Language groups of one tree in display order: interface language, English, then the others by name, "other"
-// last.
+// Group of a feed in the tree: its language, technology portals in a group of their own ("de|tech").
+std::wstring GroupKey(const FeedSource& f)
+{
+    return f.tech ? f.lang + L"|tech" : f.lang;
+}
+
+std::wstring GroupLabel(const std::wstring& key)
+{
+    size_t bar = key.find(L'|');
+    if (bar == std::wstring::npos) return LanguageName(key);
+    return LanguageName(key.substr(0, bar)) + L" \u2013 " + Tr(L"feeds.group_tech");
+}
+
+// Groups of one tree in display order: interface language, English, then the others by name, "other" last; the
+// technology group follows the group of its language.
 std::vector<std::wstring> GroupOrder(bool general)
 {
-    std::set<std::wstring> langs;
+    std::set<std::wstring> keys;
     for (const auto& f : g_feeds)
-        if (f.general == general) langs.insert(f.lang);
+        if (f.general == general) keys.insert(GroupKey(f));
     std::wstring ui = CurrentLanguageCode();
-    std::vector<std::wstring> order(langs.begin(), langs.end());
-    std::sort(order.begin(), order.end(), [&](const std::wstring& a, const std::wstring& b) {
+    std::vector<std::wstring> order(keys.begin(), keys.end());
+    std::sort(order.begin(), order.end(), [&](const std::wstring& ka, const std::wstring& kb) {
+        std::wstring a = ka.substr(0, ka.find(L'|')), b = kb.substr(0, kb.find(L'|'));
         auto rank = [&](const std::wstring& l) { return l == ui ? 0 : l == L"en" ? 1 : l.empty() ? 3 : 2; };
         if (rank(a) != rank(b)) return rank(a) < rank(b);
-        std::wstring na = LanguageName(a), nb = LanguageName(b);
-        return CompareStringEx(LOCALE_NAME_USER_DEFAULT, NORM_IGNORECASE, na.c_str(), -1, nb.c_str(), -1, nullptr,
-                               nullptr, 0) == CSTR_LESS_THAN;
+        if (a != b) {
+            std::wstring na = LanguageName(a), nb = LanguageName(b);
+            return CompareStringEx(LOCALE_NAME_USER_DEFAULT, NORM_IGNORECASE, na.c_str(), -1, nb.c_str(), -1,
+                                   nullptr, nullptr, 0) == CSTR_LESS_THAN;
+        }
+        return ka.size() < kb.size();   // "de" before "de|tech"
     });
     return order;
 }
@@ -393,7 +412,7 @@ void UpdateGroup(HWND tv, HTREEITEM group)
     std::vector<std::wstring> order = GroupOrder(IsGeneralTree(tv));
     size_t gi = static_cast<size_t>(-1 - p);
     if (gi < order.size())
-        SetItemText(tv, group, LanguageName(order[gi]) + L"  " + Format(Tr(L"feeds.group_count").c_str(), on, total));
+        SetItemText(tv, group, GroupLabel(order[gi]) + L"  " + Format(Tr(L"feeds.group_count").c_str(), on, total));
 }
 
 void UpdateFeedInfo(HWND dlg)
@@ -449,14 +468,14 @@ void FillTree(HWND tv)
         ins.hParent = TVI_ROOT;
         ins.hInsertAfter = TVI_LAST;
         ins.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_STATE;
-        std::wstring label = LanguageName(order[gi]);
+        std::wstring label = GroupLabel(order[gi]);
         ins.item.pszText = const_cast<wchar_t*>(label.c_str());
         ins.item.lParam = -1 - static_cast<LPARAM>(gi);
         ins.item.state = TVIS_BOLD | TVIS_EXPANDED;
         ins.item.stateMask = TVIS_BOLD | TVIS_EXPANDED;
         HTREEITEM group = TreeView_InsertItem(tv, &ins);
         for (size_t i = 0; i < g_feeds.size(); ++i) {
-            if (g_feeds[i].lang != order[gi] || g_feeds[i].general != general) continue;
+            if (GroupKey(g_feeds[i]) != order[gi] || g_feeds[i].general != general) continue;
             std::wstring text = FeedLabel(g_feeds[i]);
             TVINSERTSTRUCTW c{};
             c.hParent = group;
@@ -747,6 +766,7 @@ void LoadControls(HWND dlg)
     ComboBox_SetCurSel(GetDlgItem(dlg, IDC_MAXAGE), IndexOf(kMaxAgeChoices, kMaxAgeChoiceCount, g_s.maxAgeDays));
     SendDlgItemMessageW(dlg, IDC_RATIO, TBM_SETPOS, TRUE, g_s.goodShare / 5);
     Check(dlg, IDC_NOTICES, g_s.onlineNotices);
+    Check(dlg, IDC_SKIPNOTEXT, g_s.skipWithoutText);
     SetDlgItemTextW(dlg, IDC_BLOCKED, ToCrLf(g_s.blockedWords).c_str());
     SetDlgItemTextW(dlg, IDC_BLOCKED2, ToCrLf(g_s.blockedNewsWords).c_str());
     FillFeeds(dlg);
@@ -780,6 +800,7 @@ void ReadControls(HWND dlg)
     g_s.maxAgeDays = kMaxAgeChoices[std::max(0, ComboBox_GetCurSel(GetDlgItem(dlg, IDC_MAXAGE)))];
     g_s.goodShare = static_cast<int>(SendDlgItemMessageW(dlg, IDC_RATIO, TBM_GETPOS, 0, 0)) * 5;
     g_s.onlineNotices = Checked(dlg, IDC_NOTICES);
+    g_s.skipWithoutText = Checked(dlg, IDC_SKIPNOTEXT);
     g_s.blockedWords = GetEditText(dlg, IDC_BLOCKED);
     g_s.blockedNewsWords = GetEditText(dlg, IDC_BLOCKED2);
     HWND lang = GetDlgItem(dlg, IDC_LANGUAGE);

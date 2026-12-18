@@ -5,6 +5,7 @@
 #include "news.h"
 
 #include <algorithm>
+#include <cwctype>
 
 // ---------------------------------------------------------------------------------------------------------------
 // NewsStore
@@ -145,6 +146,17 @@ void NewsStore::ThreadProc()
 // ---------------------------------------------------------------------------------------------------------------
 // NewsPicker
 
+bool HasText(const NewsItem& item)
+{
+    std::wstring text = ToLower(Trim(item.teaser));
+    std::wstring title = ToLower(Trim(item.title));
+    if (!title.empty() && text.compare(0, title.size(), title) == 0) text.erase(0, title.size());   // repeats the headline
+    int chars = 0;
+    for (wchar_t c : text)
+        if (std::iswalnum(c)) ++chars;
+    return chars >= kMinTextChars;
+}
+
 bool IsBlocked(const NewsItem& item, const std::vector<std::wstring>& blockedLower)
 {
     if (blockedLower.empty()) return false;
@@ -156,7 +168,7 @@ bool IsBlocked(const NewsItem& item, const std::vector<std::wstring>& blockedLow
 
 void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& settings)
 {
-    // Separate word filters for good news [0] and general news [1].
+    // Separate word filters for positive news [0] and general news [1].
     std::vector<std::wstring> blocked[2];
     for (int t = 0; t < 2; ++t)
         for (const auto& w : SplitLines(t ? settings.blockedNewsWords : settings.blockedWords))
@@ -172,6 +184,7 @@ void NewsPicker::Rebuild(const std::vector<NewsItem>& all, const Settings& setti
         if (it.Age() != 0 && it.Age() < cutoff) continue;
         if (it.general ? share_ >= 100 : share_ <= 0) continue;   // type switched off by the share
         if (IsBlocked(it, blocked[it.general ? 1 : 0])) continue;
+        if (settings.skipWithoutText && !HasText(it)) continue;                // only a headline
         if (!keys.insert(it.Key()).second) continue;                  // same article in two feeds
         order_[it.general ? 1 : 0].push_back(it);
         feeds.insert(it.feedId);
@@ -209,8 +222,8 @@ bool NewsPicker::NextFrom(int list, NewsItem& out)
 
 bool NewsPicker::Next(NewsItem& out)
 {
-    // Ratio counter: every step adds the share of good news; 100 credit points buy one good news item.
-    // Starts with a good news item.
+    // Ratio counter: every step adds the share of positive news; 100 credit points buy one positive news item.
+    // Starts with a positive news item.
     if (credit_ < 0) credit_ = 100 - share_;
     credit_ += share_;
     int list = 1;
